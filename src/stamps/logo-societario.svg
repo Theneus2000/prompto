@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+  <defs>
+    <!-- Glow neon azul -->
+    <filter id="neonGlow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="6" result="blur1"/>
+      <feGaussianBlur stdDeviation="12" result="blur2"/>
+      <feMerge>
+        <feMergeNode in="blur2"/>
+        <feMergeNode in="blur1"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    
+    <!-- Gradiente do círculo -->
+    <linearGradient id="circleGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#00F2FE" stop-opacity="0.15"/>
+      <stop offset="100%" stop-color="#4FACFE" stop-opacity="0.08"/>
+    </linearGradient>
+    
+    <!-- Gradiente da logo -->
+    <linearGradient id="logoGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#00F2FE"/>
+      <stop offset="100%" stop-color="#4FACFE"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Círculo neon azul -->
+  <circle cx="100" cy="100" r="85" 
+          fill="url(#circleGrad)" 
+          stroke="#00F2FE" 
+          stroke-width="2" 
+          filter="url(#neonGlow)"
+          opacity="0.9"/>
+
+  <!-- Logo Prompto (chat bubble + slash) — menor, centralizada -->
+  <g transform="translate(100, 88) scale(0.55)" fill="url(#logoGrad)">
+    <!-- Bolha principal -->
+    <path d="M-35 45 L-45 25 H-35 C-55 25 -70 10 -70 -10 V-35 C-70 -55 -55 -70 -35 -70 H35 C55 -70 70 -55 70 -35 V-10 C70 10 55 25 35 25 H15 L-35 45 Z"/>
+    
+    <!-- Slash -->
+    <rect x="-8" y="-50" width="8" height="50" rx="4" transform="rotate(20 -4 -25)" fill="#0a1628"/>
+    
+    <!-- Dot -->
+    <circle cx="35" cy="-15" r="8" fill="#0a1628"/>
+  </g>
+
+  <!-- Texto "360°" discreto -->
+  <text x="100" y="168" 
+        text-anchor="middle" 
+        font-family="'Outfit', 'Inter', sans-serif" 
+        font-size="18" 
+        font-weight="600"
+        fill="#00F2FE" 
+        opacity="0.7"
+        letter-spacing="2">360°</text>
+</svg>

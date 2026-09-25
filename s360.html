@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Prompto - Societário 360°</title>
+  <link rel="stylesheet" href="vendor/fonts.css">
+  <link rel="stylesheet" href="baseline.css">
+  <script>
+    try {
+      chrome.storage.local.get(['theme'], function(d) {
+        var t = (d && d.theme) || 'dark';
+        document.documentElement.className = t + '-theme';
+      });
+    } catch(e) {}
+  </script>
+  <link rel="stylesheet" href="src/s360/s360.css">
+  <link rel="stylesheet" href="stamps.css">
+</head>
+<body class="s360-page">
+
+  <!-- HEADER -->
+  <header class="s360-header">
+    <div class="s360-logo-area">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="42" height="42" class="s360-logo">
+        <defs>
+          <filter id="neonGlow" x="-50%" y="-50%" width="200%" height="200%">
+            <feGaussianBlur stdDeviation="6" result="blur1"/>
+            <feGaussianBlur stdDeviation="12" result="blur2"/>
+            <feMerge>
+              <feMergeNode in="blur2"/>
+              <feMergeNode in="blur1"/>
+              <feMergeNode in="SourceGraphic"/>
+            </feMerge>
+          </filter>
+          <linearGradient id="circleGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#00F2FE" stop-opacity="0.15"/>
+            <stop offset="100%" stop-color="#4FACFE" stop-opacity="0.08"/>
+          </linearGradient>
+          <linearGradient id="logoGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#00F2FE"/>
+            <stop offset="100%" stop-color="#4FACFE"/>
+          </linearGradient>
+        </defs>
+        <circle cx="100" cy="100" r="85" fill="url(#circleGrad)" stroke="#00F2FE" stroke-width="2" filter="url(#neonGlow)" opacity="0.9"/>
+        <g transform="translate(100, 88) scale(0.55)" fill="url(#logoGrad)">
+          <path d="M-35 45 L-45 25 H-35 C-55 25 -70 10 -70 -10 V-35 C-70 -55 -55 -70 -35 -70 H35 C55 -70 70 -55 70 -35 V-10 C70 10 55 25 35 25 H15 L-35 45 Z"/>
+          <rect x="-8" y="-50" width="8" height="50" rx="4" transform="rotate(20 -4 -25)" fill="#0a1628"/>
+          <circle cx="35" cy="-15" r="8" fill="#0a1628"/>
+        </g>
+        <text x="100" y="168" text-anchor="middle" font-family="'Outfit', 'Inter', sans-serif" font-size="18" font-weight="600" fill="#00F2FE" opacity="0.7" letter-spacing="2">360°</text>
+      </svg>
+      <h1 class="s360-title">Societário 360°</h1>
+    </div>
+
+    <!-- SEARCH BAR -->
+    <div class="s360-search">
+      <svg class="s360-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+      </svg>
+      <input type="text" class="s360-search-input" id="s360-search" placeholder="Pesquisar CNPJ, empresa, ou solução modular..." />
+    </div>
+
+    <!-- HEADER ACTIONS -->
+    <div class="s360-header-actions">
+      <button class="s360-header-btn" title="Notificações">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+        </svg>
+      </button>
+      <div class="s360-avatar" title="Usuário">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>
+        </svg>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN LAYOUT: content + sidebar -->
+  <div class="s360-layout">
+    <!-- TOOL CONTAINER (preenchido pela tool ativa) -->
+    <main class="s360-main" id="s360-tool-container"></main>
+
+    <!-- SIDEBAR: tool cards -->
+    <aside class="s360-sidebar" id="s360-sidebar"></aside>
+  </div>
+
+  <!-- Controller -->
+  <script src="src/s360/s360-controller.js"></script>
+  <!-- Tool: Carimbos -->
+  <script src="src/s360/tools/carimbos/stamp-api.js"></script>
+  <script src="src/s360/tools/carimbos/stamp-storage.js"></script>
+  <script src="src/s360/tools/carimbos/icon-catalog.js"></script>
+  <script src="src/s360/tools/carimbos/stamp-renderer.js"></script>
+  <script src="src/s360/tools/carimbos/carimbos.js"></script>
+  <!-- Tool: Mesclador PDF -->
+  <script src="src/s360/tools/mesclador/mesclador.js"></script>
+</body>
+</html>

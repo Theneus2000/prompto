@@ -1,0 +1,136 @@
+{
+  "themes": {
+    "dark": {
+      "name": "Midnight",
+      "icon": "🌙",
+      "colors": {
+        "--bg": "oklch(18% 0.04 260)",
+        "--primary": "oklch(75% 0.18 160)",
+        "--secondary": "oklch(70% 0.15 200)",
+        "--accent": "oklch(70% 0.25 250)",
+        "--text": "oklch(99% 0.01 260)"
+      }
+    },
+    "light": {
+      "name": "Snow",
+      "icon": "☀️",
+      "colors": {
+        "--bg": "oklch(98% 0.01 260)",
+        "--primary": "oklch(60% 0.18 250)",
+        "--secondary": "oklch(55% 0.20 260)",
+        "--accent": "oklch(50% 0.22 200)",
+        "--text": "oklch(25% 0.03 260)"
+      }
+    },
+    "lavender": {
+      "name": "Lavender",
+      "icon": "🪻",
+      "colors": {
+        "--bg": "oklch(97% 0.01 290)",
+        "--primary": "oklch(60% 0.15 300)",
+        "--secondary": "oklch(55% 0.12 280)",
+        "--accent": "oklch(65% 0.18 270)",
+        "--text": "oklch(25% 0.06 290)"
+      }
+    },
+    "sunset": {
+      "name": "Sunset",
+      "icon": "🌅",
+      "colors": {
+        "--bg": "oklch(18% 0.04 300)",
+        "--primary": "oklch(75% 0.18 45)",
+        "--secondary": "oklch(70% 0.20 30)",
+        "--accent": "oklch(70% 0.25 330)",
+        "--text": "oklch(98% 0.01 300)"
+      }
+    },
+    "emerald": {
+      "name": "Emerald",
+      "icon": "🌲",
+      "colors": {
+        "--bg": "oklch(15% 0.05 160)",
+        "--primary": "oklch(75% 0.18 155)",
+        "--secondary": "oklch(70% 0.15 140)",
+        "--accent": "oklch(80% 0.20 170)",
+        "--text": "oklch(98% 0.01 160)"
+      }
+    },
+    "cyber": {
+      "name": "Cyber",
+      "icon": "🤖",
+      "colors": {
+        "--bg": "oklch(12% 0.03 240)",
+        "--primary": "oklch(80% 0.18 190)",
+        "--secondary": "oklch(75% 0.15 210)",
+        "--accent": "oklch(85% 0.22 150)",
+        "--text": "oklch(95% 0.02 200)"
+      }
+    },
+    "rose": {
+      "name": "Rose",
+      "icon": "🌹",
+      "colors": {
+        "--bg": "oklch(15% 0.04 15)",
+        "--primary": "oklch(70% 0.22 15)",
+        "--secondary": "oklch(65% 0.18 30)",
+        "--accent": "oklch(75% 0.20 350)",
+        "--text": "oklch(98% 0.01 15)"
+      }
+    },
+    "synthwave": {
+      "name": "Synthwave",
+      "icon": "👾",
+      "colors": {
+        "--bg": "oklch(15% 0.12 290)",
+        "--primary": "oklch(65% 0.3 320)",
+        "--secondary": "oklch(70% 0.25 300)",
+        "--accent": "oklch(75% 0.25 190)",
+        "--text": "oklch(95% 0.05 320)"
+      }
+    },
+    "coffee": {
+      "name": "Coffee",
+      "icon": "☕",
+      "colors": {
+        "--bg": "oklch(18% 0.04 45)",
+        "--primary": "oklch(65% 0.15 65)",
+        "--secondary": "oklch(60% 0.12 50)",
+        "--accent": "oklch(70% 0.18 80)",
+        "--text": "oklch(94% 0.03 70)"
+      }
+    },
+    "terminal": {
+      "name": "Terminal",
+      "icon": "📟",
+      "colors": {
+        "--bg": "oklch(0% 0 0)",
+        "--primary": "oklch(75% 0.3 140)",
+        "--secondary": "oklch(70% 0.25 130)",
+        "--accent": "oklch(80% 0.35 150)",
+        "--text": "oklch(85% 0.22 140)"
+      }
+    },
+    "platinum": {
+      "name": "Platinum",
+      "icon": "💿",
+      "colors": {
+        "--bg": "oklch(90% 0 0)",
+        "--primary": "oklch(45% 0.05 250)",
+        "--secondary": "oklch(40% 0.04 260)",
+        "--accent": "oklch(55% 0.06 240)",
+        "--text": "oklch(25% 0.02 250)"
+      }
+    },
+    "glass": {
+      "name": "Dark Glass",
+      "icon": "🧊",
+      "colors": {
+        "--bg": "oklch(16% 0.06 260)",
+        "--primary": "oklch(72% 0.22 250)",
+        "--secondary": "oklch(68% 0.18 250)",
+        "--accent": "oklch(82% 0.15 200)",
+        "--text": "oklch(99% 0.01 260)"
+      }
+    }
+  }
+}

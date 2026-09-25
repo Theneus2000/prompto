@@ -1,0 +1,877 @@
+/* =================================================================
+   STAMPS DASHBOARD — Societário 360° Premium
+   Dark glass morphism + stamp-style cards
+   ================================================================= */
+
+/* === BASE === */
+.stamps-page {
+  margin: 0;
+  padding: 0;
+  min-height: 100vh;
+  background: var(--bg, #0b1120);
+  color: var(--text, #e2e8f0);
+  font-family: var(--font-sans, 'Inter', system-ui, sans-serif);
+}
+
+/* === HEADER === */
+.stamps-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 28px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  background: rgba(15, 23, 42, 0.7);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
+.stamps-logo-area {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.stamps-logo {
+  width: 42px;
+  height: 42px;
+  flex-shrink: 0;
+}
+
+.stamps-title {
+  font-size: 22px;
+  font-weight: 800;
+  margin: 0;
+  letter-spacing: -0.3px;
+  background: linear-gradient(135deg, #00F2FE 0%, #4FACFE 50%, #a78bfa 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.btn-novo-carimbo {
+  background: linear-gradient(135deg, #00F2FE, #4FACFE);
+  color: #0a1628;
+  border: none;
+  padding: 10px 22px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  box-shadow: 0 4px 15px rgba(0, 242, 254, 0.25);
+  letter-spacing: 0.2px;
+}
+
+.btn-novo-carimbo:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 25px rgba(0, 242, 254, 0.4);
+}
+
+.btn-novo-carimbo:active {
+  transform: translateY(0) scale(0.98);
+}
+
+/* === SEARCH === */
+.stamps-search {
+  padding: 20px 28px 8px;
+}
+
+.stamps-search input {
+  width: 100%;
+  max-width: 420px;
+  padding: 12px 16px 12px 42px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  color: #e2e8f0;
+  font-size: 14px;
+  transition: all 0.2s ease;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='8' cy='8' r='6'/%3E%3Cline x1='13' y1='13' x2='17' y2='17'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: 14px center;
+}
+
+.stamps-search input::placeholder {
+  color: rgba(255, 255, 255, 0.25);
+}
+
+.stamps-search input:focus {
+  outline: none;
+  border-color: rgba(0, 242, 254, 0.4);
+  background-color: rgba(255, 255, 255, 0.06);
+  box-shadow: 0 0 0 3px rgba(0, 242, 254, 0.08);
+}
+
+/* === GRID === */
+.stamps-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 20px;
+  padding: 16px 28px 32px;
+}
+
+/* ============================================
+   STAMP CARD — Clean: imagem + botões
+   ============================================ */
+.stamp-card {
+  position: relative;
+  background: #fff;
+  border-radius: 10px;
+  overflow: hidden;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.3);
+}
+
+.stamp-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+}
+
+/* Thumbnail — grande, topo */
+.stamp-card-thumb {
+  width: 100%;
+  display: block;
+  background: #fff;
+  aspect-ratio: 720 / 405;
+  object-fit: contain;
+}
+
+/* Info — compacta abaixo da imagem */
+.stamp-card-info {
+  padding: 10px 14px 4px;
+  background: #fff;
+}
+
+.stamp-card-cnpj {
+  font-family: 'SF Mono', 'Fira Code', monospace;
+  font-size: 11px;
+  color: #94a3b8;
+  display: block;
+}
+
+.stamp-card-modelo {
+  font-size: 11px;
+  font-weight: 600;
+  color: #00b4d8;
+  display: block;
+  margin-bottom: 2px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.stamp-card-nome {
+  font-size: 13px;
+  font-weight: 700;
+  margin: 2px 0 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: #0f172a;
+  line-height: 1.3;
+}
+
+/* Botões — fundo do card */
+.stamp-card-actions {
+  display: flex;
+  border-top: 1px solid #f1f5f9;
+  background: #f8fafc;
+}
+
+.stamp-card-actions button {
+  flex: 1;
+  padding: 10px 6px;
+  background: transparent;
+  border: none;
+  border-right: 1px solid #f1f5f9;
+  color: #64748b;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.stamp-card-actions button:last-child {
+  border-right: none;
+}
+
+.stamp-card-actions button:hover {
+  background: #fff;
+  color: #0f172a;
+}
+
+.stamp-card-actions .btn-excluir {
+  color: #ef4444;
+}
+
+.stamp-card-actions .btn-excluir:hover {
+  background: #fef2f2;
+  color: #dc2626;
+}
+
+/* ============================================
+   MODAL — Glass Fosco Premium
+   ============================================ */
+.stamp-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s ease;
+}
+
+.stamp-modal-overlay.ativo {
+  opacity: 1;
+  pointer-events: all;
+}
+
+.stamp-modal {
+  background: rgba(15, 23, 42, 0.95);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 20px;
+  width: 92%;
+  max-width: 580px;
+  max-height: 92vh;
+  overflow-y: auto;
+  padding: 28px;
+  transform: translateY(24px) scale(0.96);
+  transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+  backdrop-filter: blur(32px) saturate(200%);
+  -webkit-backdrop-filter: blur(32px) saturate(200%);
+  box-shadow:
+    0 32px 64px rgba(0, 0, 0, 0.6),
+    0 0 0 1px rgba(255, 255, 255, 0.05) inset,
+    0 1px 0 rgba(255, 255, 255, 0.08) inset;
+}
+
+.stamp-modal-overlay.ativo .stamp-modal {
+  transform: translateY(0) scale(1);
+}
+
+/* Scrollbar */
+.stamp-modal::-webkit-scrollbar {
+  width: 5px;
+}
+
+.stamp-modal::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.stamp-modal::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 10px;
+}
+
+/* Header */
+.stamp-modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 24px;
+}
+
+.stamp-modal-header h2 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  color: #f1f5f9;
+  letter-spacing: -0.3px;
+}
+
+.stamp-modal-close {
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.06);
+  border: none;
+  color: rgba(255, 255, 255, 0.4);
+  font-size: 20px;
+  cursor: pointer;
+  border-radius: 8px;
+  transition: all 0.2s ease;
+  line-height: 1;
+}
+
+.stamp-modal-close:hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+}
+
+/* === MODEL TABS === */
+.stamp-model-tabs {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 20px;
+  background: rgba(0, 0, 0, 0.3);
+  border-radius: 12px;
+  padding: 4px;
+}
+
+.stamp-tab {
+  flex: 1;
+  padding: 10px 12px;
+  background: transparent;
+  border: none;
+  color: rgba(255, 255, 255, 0.45);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  border-radius: 9px;
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  white-space: nowrap;
+}
+
+.stamp-tab:hover {
+  color: rgba(255, 255, 255, 0.7);
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.stamp-tab.ativo {
+  background: linear-gradient(135deg, #00F2FE, #4FACFE);
+  color: #0a1628;
+  box-shadow: 0 2px 12px rgba(0, 242, 254, 0.3);
+}
+
+/* === SELECT (Profissão) === */
+.stamp-form select {
+  width: 100%;
+  padding: 12px 14px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 10px;
+  color: #e2e8f0;
+  font-size: 14px;
+  font-family: inherit;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%2364748b' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+}
+
+.stamp-form select:focus {
+  outline: none;
+  border-color: rgba(0, 242, 254, 0.4);
+  box-shadow: 0 0 0 3px rgba(0, 242, 254, 0.08);
+}
+
+.stamp-form select option {
+  background: #1a1d2e;
+  color: #e2e8f0;
+}
+
+/* === ICON PICKER === */
+.icon-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px 0;
+}
+
+.icon-option {
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.06);
+  border: 2px solid transparent;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  padding: 5px;
+  color: rgba(255, 255, 255, 0.4);
+}
+
+.icon-option svg {
+  width: 100%;
+  height: 100%;
+}
+
+.icon-option:hover {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.15);
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.icon-option.ativo {
+  background: rgba(0, 242, 254, 0.15);
+  border-color: #00F2FE;
+  color: #00F2FE;
+  box-shadow: 0 0 12px rgba(0, 242, 254, 0.25);
+}
+
+/* === LOGO UPLOAD === */
+.logo-upload-area {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.logo-preview {
+  width: 100%;
+  height: 80px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.04);
+  border: 2px dashed rgba(255, 255, 255, 0.15);
+  border-radius: 12px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  overflow: hidden;
+}
+
+.logo-preview:hover {
+  border-color: rgba(0, 242, 254, 0.4);
+  background: rgba(0, 242, 254, 0.05);
+}
+
+.logo-placeholder {
+  color: rgba(255, 255, 255, 0.4);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.logo-preview img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  border-radius: 6px;
+}
+
+.logo-remove {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: rgba(239, 68, 68, 0.9);
+  color: white;
+  border: none;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+}
+
+.logo-remove:hover {
+  background: rgba(239, 68, 68, 1);
+  transform: scale(1.1);
+}
+
+/* CNPJ Row */
+.stamp-cnpj-row {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.stamp-cnpj-row input {
+  flex: 1;
+  padding: 12px 16px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 10px;
+  color: #f1f5f9;
+  font-family: 'SF Mono', 'Fira Code', monospace;
+  font-size: 14px;
+  transition: all 0.2s ease;
+}
+
+.stamp-cnpj-row input::placeholder {
+  color: rgba(255, 255, 255, 0.25);
+}
+
+.stamp-cnpj-row input:focus {
+  outline: none;
+  border-color: rgba(0, 242, 254, 0.5);
+  background: rgba(255, 255, 255, 0.07);
+  box-shadow: 0 0 0 3px rgba(0, 242, 254, 0.08);
+}
+
+.stamp-cnpj-row button {
+  padding: 12px 24px;
+  background: linear-gradient(135deg, #00F2FE, #4FACFE);
+  border: none;
+  border-radius: 10px;
+  color: #0a1628;
+  font-weight: 700;
+  font-size: 14px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.2s ease;
+  box-shadow: 0 4px 12px rgba(0, 242, 254, 0.3);
+}
+
+.stamp-cnpj-row button:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 20px rgba(0, 242, 254, 0.4);
+}
+
+.stamp-cnpj-row button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* Form */
+.stamp-form {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  margin-bottom: 20px;
+}
+
+.stamp-form .campo-completo {
+  grid-column: 1 / -1;
+}
+
+.stamp-form label {
+  display: block;
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.35);
+  margin-bottom: 6px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+}
+
+.stamp-form input {
+  width: 100%;
+  padding: 11px 14px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 8px;
+  color: #f1f5f9;
+  font-size: 14px;
+  box-sizing: border-box;
+  transition: all 0.2s ease;
+}
+
+.stamp-form input::placeholder {
+  color: rgba(255, 255, 255, 0.2);
+}
+
+.stamp-form input:focus {
+  outline: none;
+  border-color: rgba(0, 242, 254, 0.5);
+  background: rgba(255, 255, 255, 0.07);
+  box-shadow: 0 0 0 3px rgba(0, 242, 254, 0.08);
+}
+
+.stamp-form .campo-uf {
+  max-width: 72px;
+}
+
+/* Aviso */
+.stamp-aviso {
+  background: rgba(251, 191, 36, 0.08);
+  border: 1px solid rgba(251, 191, 36, 0.2);
+  border-radius: 10px;
+  padding: 12px 16px;
+  margin-bottom: 20px;
+  font-size: 13px;
+  color: #fbbf24;
+  display: none;
+}
+
+.stamp-aviso.visivel {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Preview */
+.stamp-preview {
+  background: #ffffff;
+  border-radius: 12px;
+  padding: 12px;
+  margin-bottom: 24px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 160px;
+  box-shadow:
+    0 4px 24px rgba(0, 0, 0, 0.4),
+    0 0 0 1px rgba(255, 255, 255, 0.05) inset;
+}
+
+.stamp-preview canvas {
+  max-width: 100%;
+  height: auto;
+  border-radius: 4px;
+}
+
+/* Ações do modal */
+.stamp-modal-actions {
+  display: flex;
+  gap: 12px;
+}
+
+.stamp-modal-actions button {
+  flex: 1;
+  padding: 13px 16px;
+  border-radius: 10px;
+  font-weight: 600;
+  font-size: 14px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  border: none;
+}
+
+.btn-copiar {
+  background: linear-gradient(135deg, #22c55e, #16a34a);
+  color: #fff;
+  box-shadow: 0 4px 12px rgba(34, 197, 94, 0.3);
+}
+
+.btn-copiar:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 20px rgba(34, 197, 94, 0.4);
+}
+
+.btn-download {
+  background: linear-gradient(135deg, #00F2FE, #4FACFE);
+  color: #0a1628;
+  box-shadow: 0 4px 12px rgba(0, 242, 254, 0.3);
+}
+
+.btn-download:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 20px rgba(0, 242, 254, 0.4);
+}
+
+.btn-salvar {
+  background: rgba(255, 255, 255, 0.06);
+  color: #e2e8f0;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.btn-salvar:hover {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.2);
+  transform: translateY(-1px);
+}
+
+/* === EMPTY STATE === */
+.stamps-empty {
+  text-align: center;
+  padding: 80px 28px;
+}
+
+.stamps-empty-icon {
+  width: 80px;
+  height: 80px;
+  margin: 0 auto 20px;
+  background: rgba(0, 242, 254, 0.06);
+  border-radius: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 36px;
+  border: 1px dashed rgba(0, 242, 254, 0.2);
+}
+
+.stamps-empty-text {
+  font-size: 16px;
+  color: rgba(255, 255, 255, 0.4);
+  margin-bottom: 24px;
+  font-weight: 500;
+}
+
+/* === TOAST === */
+.stamp-toast {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  background: rgba(15, 23, 42, 0.95);
+  border: 1px solid rgba(0, 242, 254, 0.25);
+  border-radius: 12px;
+  padding: 14px 22px;
+  color: #f1f5f9;
+  font-size: 14px;
+  font-weight: 500;
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  box-shadow:
+    0 12px 40px rgba(0, 0, 0, 0.5),
+    0 0 20px rgba(0, 242, 254, 0.1);
+  transform: translateY(120px);
+  opacity: 0;
+  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  z-index: 2000;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.stamp-toast.visivel {
+  transform: translateY(0);
+  opacity: 1;
+}
+
+/* ============================================
+   MODAL CONFIRMAR EXCLUSÃO — Glass Premium
+   ============================================ */
+.confirm-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.7);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 3000;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+}
+
+.confirm-overlay.ativo {
+  opacity: 1;
+  pointer-events: all;
+}
+
+.confirm-modal {
+  background: rgba(15, 23, 42, 0.95);
+  border: 1px solid rgba(239, 68, 68, 0.15);
+  border-radius: 20px;
+  padding: 32px;
+  width: 90%;
+  max-width: 380px;
+  text-align: center;
+  backdrop-filter: blur(32px) saturate(200%);
+  -webkit-backdrop-filter: blur(32px) saturate(200%);
+  box-shadow:
+    0 32px 64px rgba(0, 0, 0, 0.6),
+    0 0 40px rgba(239, 68, 68, 0.06);
+  transform: scale(0.9) translateY(10px);
+  transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.confirm-overlay.ativo .confirm-modal {
+  transform: scale(1) translateY(0);
+}
+
+.confirm-icon {
+  width: 64px;
+  height: 64px;
+  margin: 0 auto 16px;
+  background: rgba(239, 68, 68, 0.1);
+  border-radius: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 28px;
+}
+
+.confirm-title {
+  margin: 0 0 8px;
+  font-size: 18px;
+  font-weight: 700;
+  color: #f1f5f9;
+}
+
+.confirm-text {
+  margin: 0 0 24px;
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.4);
+  line-height: 1.5;
+}
+
+.confirm-actions {
+  display: flex;
+  gap: 12px;
+}
+
+.confirm-btn-cancel,
+.confirm-btn-delete {
+  flex: 1;
+  padding: 12px 20px;
+  border-radius: 10px;
+  font-weight: 600;
+  font-size: 14px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  border: none;
+}
+
+.confirm-btn-cancel {
+  background: rgba(255, 255, 255, 0.06);
+  color: rgba(255, 255, 255, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.confirm-btn-cancel:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+}
+
+.confirm-btn-delete {
+  background: linear-gradient(135deg, #ef4444, #dc2626);
+  color: #fff;
+  box-shadow: 0 4px 12px rgba(239, 68, 68, 0.3);
+}
+
+.confirm-btn-delete:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 20px rgba(239, 68, 68, 0.4);
+}
+
+/* === RESPONSIVE === */
+@media (max-width: 640px) {
+  .stamps-header {
+    padding: 14px 16px;
+  }
+
+  .stamps-title {
+    font-size: 18px;
+  }
+
+  .btn-novo-carimbo {
+    padding: 8px 16px;
+    font-size: 13px;
+  }
+
+  .stamps-search {
+    padding: 16px 16px 4px;
+  }
+
+  .stamps-grid {
+    grid-template-columns: 1fr;
+    padding: 12px 16px 24px;
+  }
+
+  .stamp-modal {
+    padding: 20px;
+    border-radius: 16px;
+  }
+
+  .stamp-form {
+    grid-template-columns: 1fr;
+  }
+
+  .stamp-modal-actions {
+    flex-direction: column;
+  }
+}

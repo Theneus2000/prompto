@@ -1,0 +1,14 @@
+{
+  "extensionName": {
+    "message": "Prompto",
+    "description": "Extension name"
+  },
+  "extensionDescription": {
+    "message": "AI Text Expander. 📊 Personal analytics, themes, Smart Templates and more!",
+    "description": "Extension description"
+  },
+  "cat_tratamento": {
+    "message": "🤝 Greeting",
+    "description": "Auto greeting tab"
+  }
+}

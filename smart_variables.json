@@ -1,0 +1,520 @@
+{
+    "tratamento": [
+        {
+            "var": "{{SAUDACAO}}",
+            "desc": "Bom dia / Boa tarde / Boa noite (automático pelo horário)"
+        },
+        {
+            "var": "{{tratamento}}",
+            "desc": "Prezado / Prezada / Prezados (detecta pelo nome do destinatário)"
+        },
+        {
+            "var": "{{nomeDestinatario}}",
+            "desc": "Nome do destinatário (detectado automaticamente no Gmail)"
+        },
+        {
+            "var": "{{assuntoEmail}}",
+            "desc": "Assunto do email atual (detectado no Gmail)"
+        }
+    ],
+    "email_pessoas": [
+        {
+            "var": "{{nomeDestinatario}}",
+            "desc": "Nome do destinatário (Gmail)"
+        },
+        {
+            "var": "{{assuntoEmail}}",
+            "desc": "Assunto do email atual"
+        },
+        {
+            "var": "{{userName}}",
+            "desc": "Seu nome (configurado em Meus Dados)"
+        },
+        {
+            "var": "{{userEmail}}",
+            "desc": "Seu email (configurado em Meus Dados)"
+        },
+        {
+            "var": "{{userPhone}}",
+            "desc": "Seu telefone (configurado em Meus Dados)"
+        },
+        {
+            "var": "{{userCompany}}",
+            "desc": "Sua empresa (configurado em Meus Dados)"
+        }
+    ],
+    "datas_prazos": [
+        {
+            "var": "{{DATA:DD/MM/YYYY}}",
+            "desc": "Data de hoje (ex: 27/03/2026)"
+        },
+        {
+            "var": "{{DATA:DD/MM}}",
+            "desc": "Data curta sem ano (ex: 27/03)"
+        },
+        {
+            "var": "{{DATA:+7_dias}}",
+            "desc": "Hoje + 7 dias"
+        },
+        {
+            "var": "{{DATA:+14_dias}}",
+            "desc": "Hoje + 14 dias"
+        },
+        {
+            "var": "{{DATA:+30_dias}}",
+            "desc": "Hoje + 30 dias"
+        },
+        {
+            "var": "{{DATA:-1_meses}}",
+            "desc": "Mês anterior (ex: competência passada)"
+        },
+        {
+            "var": "{{DATA_EXTENSO}}",
+            "desc": "Data por extenso (ex: 27 de março de 2026)"
+        },
+        {
+            "var": "{{diaSemana}}",
+            "desc": "Dia da semana atual (ex: Sexta-feira)"
+        },
+        {
+            "var": "{{mesExtenso}}",
+            "desc": "Mês atual por extenso (ex: Março)"
+        },
+        {
+            "var": "{{MES_ANO_ATUAL}}",
+            "desc": "Competência atual (ex: 03/2026)"
+        },
+        {
+            "var": "{{MES_ANO_POSTERIOR}}",
+            "desc": "Próxima competência (ex: 04/2026)"
+        },
+        {
+            "var": "{{HORA}}",
+            "desc": "Hora atual (ex: 14:35)"
+        },
+        {
+            "var": "{{mes:Escolha o Mês}}",
+            "desc": "Abre seletor de mês e ano"
+        },
+        {
+            "var": "{{form:month|competencia|Mês/Ano}}",
+            "desc": "Formulário: seletor de mês/ano"
+        },
+        {
+            "var": "{{datecalc:input|+14|dias}}",
+            "desc": "Você informa a data base e soma 14 dias"
+        },
+        {
+            "var": "{{datecalc:input|+30|dias}}",
+            "desc": "Você informa a data base e soma 30 dias"
+        },
+        {
+            "var": "{{datecalc:input|+1|meses}}",
+            "desc": "Você informa a data base e soma 1 mês"
+        },
+        {
+            "var": "{{datecalc:input|+3|meses}}",
+            "desc": "Você informa a data base e soma 3 meses"
+        },
+        {
+            "var": "{{datecalc:input|+1|anos}}",
+            "desc": "Você informa a data base e soma 1 ano"
+        },
+        {
+            "var": "{{datecalc:input|-7|dias}}",
+            "desc": "Você informa a data base e subtrai 7 dias"
+        },
+        {
+            "var": "{{primeira_data}}",
+            "desc": "Abre seletor para preencher a Primeira Data"
+        },
+        {
+            "var": "{{segunda_data}}",
+            "desc": "Abre seletor para preencher a Segunda Data"
+        },
+        {
+            "var": "{{terceira_data}}",
+            "desc": "Abre seletor para preencher a Terceira Data"
+        }
+    ],
+    "interativo": [
+        {
+            "var": "{{input:Sua pergunta?}}",
+            "desc": "Abre caixa de texto para digitar na hora"
+        },
+        {
+            "var": "{{selecionar:Opção A,Opção B,Opção C}}",
+            "desc": "Cria menu de escolha (dropdown)"
+        },
+        {
+            "var": "{{calendario:Escolha a Data}}",
+            "desc": "Abre calendário visual para selecionar data"
+        },
+        {
+            "var": "{{random:A|B|C}}",
+            "desc": "Sorteia uma das opções aleatoriamente"
+        },
+        {
+            "var": "{{contador:nome}}",
+            "desc": "Contador que aumenta a cada uso (ex: número de protocolo)"
+        },
+        {
+            "var": "{{data:01/01/2026}}",
+            "desc": "Define um valor de data para reutilizar no snippet"
+        },
+        {
+            "var": "{{=data}}",
+            "desc": "Repete o valor digitado anteriormente no mesmo snippet"
+        }
+    ],
+    "contexto_web": [
+        {
+            "var": "{{pageTitle}}",
+            "desc": "Título da aba/página atual"
+        },
+        {
+            "var": "{{pageURL}}",
+            "desc": "Endereço completo da página atual"
+        },
+        {
+            "var": "{{clipboard}}",
+            "desc": "Cola o conteúdo da área de transferência"
+        },
+        {
+            "var": "{{selectedText}}",
+            "desc": "Texto selecionado na página no momento"
+        },
+        {
+            "var": "{{link:https://site.com|Nome}}",
+            "desc": "Cria um link clicável (🔗 Nome)"
+        },
+        {
+            "var": "{{imagem:ID_DO_DRIVE}}",
+            "desc": "Insere imagem do Google Drive pelo ID do arquivo"
+        }
+    ],
+    "logica_ia": [
+        {
+            "var": "{{se_vazio:nomeDestinatario|Prezado(a)}}",
+            "desc": "Se variável vazia, usa texto padrão"
+        },
+        {
+            "var": "{{se:yes|Aprovado|Reprovado}}",
+            "desc": "IF simples: yes/no, true/false, 1/0"
+        },
+        {
+            "var": "{{se:{{input:Confirma?}}==sim|✅ Confirmado|❌ Cancelado}}",
+            "desc": "IF com input: compara o que o usuário digitou"
+        },
+        {
+            "var": "{{se:{{calc:10+5}}>10|Maior que 10|Menor ou igual}}",
+            "desc": "IF com número: compara resultado de cálculo"
+        },
+        {
+            "var": "{{se:valor!=outro|São diferentes|São iguais}}",
+            "desc": "IF com != (diferente), >= (maior igual), <= (menor igual)"
+        },
+        {
+            "var": "{{calc:10+5}}",
+            "desc": "Calculadora: soma, subtração, multiplicação, divisão"
+        },
+        {
+            "var": "{{calc:(100*1.1)}}",
+            "desc": "Cálculo com parênteses (ex: acréscimo de 10%)"
+        },
+        {
+            "var": "{{UUID}}",
+            "desc": "Gera um código único universal (ID de protocolo)"
+        },
+        {
+            "var": "{{randomNum:100}}",
+            "desc": "Gera número aleatório entre 0 e 100"
+        },
+        {
+            "var": "{{gemini:Escreva uma resposta para: {{clipboard}}}}",
+            "desc": "🤖 IA responde com base no que você copiou"
+        },
+        {
+            "var": "{{gemini:Resuma: {{pageTitle}} — {{pageURL}}}}",
+            "desc": "🤖 IA resume a página atual"
+        },
+        {
+            "var": "{{gemini:Traduza para inglês: {{input:Texto}}}}",
+            "desc": "🤖 IA traduz o texto que você digitar"
+        },
+        {
+            "var": "{{gemini:Corrija o português: {{input:Texto}}}}",
+            "desc": "🤖 IA corrige gramática e ortografia"
+        },
+        {
+            "var": "{{gemini:Seu prompt aqui}}",
+            "desc": "🤖 IA livre — escreva qualquer instrução"
+        }
+    ],
+    "texto_estilo": [
+        {
+            "var": "{{upper:texto}}",
+            "desc": "Transforma em MAIÚSCULAS"
+        },
+        {
+            "var": "{{lower:TEXTO}}",
+            "desc": "Transforma em minúsculas"
+        },
+        {
+            "var": "{{capitalize:texto}}",
+            "desc": "Primeira Letra De Cada Palavra Em Maiúscula"
+        },
+        {
+            "var": "{{trim:  texto  }}",
+            "desc": "Remove espaços extras do início e fim"
+        },
+        {
+            "var": "*Texto Negrito*",
+            "desc": "Deixa o texto em negrito"
+        },
+        {
+            "var": "_Texto Itálico_",
+            "desc": "Deixa o texto em itálico"
+        },
+        {
+            "var": "==Texto Destaque==",
+            "desc": "Grifa o texto em amarelo padrão"
+        }
+    ],
+    "cores": [
+        {
+            "var": "#FDBC2C:Texto Urgente#",
+            "desc": "🟡 Amarelo — urgências e alertas"
+        },
+        {
+            "var": "#34A853:Texto Aprovado#",
+            "desc": "🟢 Verde — aprovações e RH"
+        },
+        {
+            "var": "#FF6D01:Texto Atenção#",
+            "desc": "🟠 Laranja — atenção e avisos"
+        },
+        {
+            "var": "#AB47BC:Texto Financeiro#",
+            "desc": "🟣 Roxo — finanças e contratos"
+        },
+        {
+            "var": "#4285F4:Texto Azul#",
+            "desc": "🔵 Azul — links e ênfase"
+        },
+        {
+            "var": "#FF0000:Texto Crítico#",
+            "desc": "🔴 Vermelho — erros e críticos"
+        },
+        {
+            "var": "#FFB6C1:Texto Rosa#",
+            "desc": "🌸 Rosa — suave e delicado"
+        },
+        {
+            "var": "#A8E6CF:Texto Menta#",
+            "desc": "🥬 Menta — fresco e natural"
+        }
+    ],
+    "cores_grifadas": [
+        {
+            "var": "==#FDBC2C:Fundo Urgente==",
+            "desc": "🟨 Fundo amarelo"
+        },
+        {
+            "var": "==#34A853:Fundo Verde==",
+            "desc": "🟩 Fundo verde"
+        },
+        {
+            "var": "==#FF6D01:Fundo Laranja==",
+            "desc": "🟧 Fundo laranja"
+        },
+        {
+            "var": "==#AB47BC:Fundo Roxo==",
+            "desc": "🟪 Fundo roxo"
+        },
+        {
+            "var": "==#4285F4:Fundo Azul==",
+            "desc": "🟦 Fundo azul"
+        },
+        {
+            "var": "==#FF0000:Fundo Vermelho==",
+            "desc": "🟥 Fundo vermelho"
+        },
+        {
+            "var": "==#FFB6C1:Fundo Rosa==",
+            "desc": "🌸 Fundo rosa"
+        },
+        {
+            "var": "==#A8E6CF:Fundo Menta==",
+            "desc": "🍵 Fundo menta"
+        }
+    ],
+    "forms_interativos": [
+        {
+            "var": "{{form:input|nome|Digite seu nome}}",
+            "desc": "Campo de texto simples"
+        },
+        {
+            "var": "{{form:textarea|descricao|Descrição detalhada}}",
+            "desc": "Área de texto multilinha"
+        },
+        {
+            "var": "{{form:select|Opção A,Opção B,Opção C}}",
+            "desc": "Dropdown de seleção"
+        },
+        {
+            "var": "{{form:checkbox|Confirmo as informações}}",
+            "desc": "Checkbox (retorna Sim ou Não)"
+        },
+        {
+            "var": "{{form:date|data_evento|Data do evento}}",
+            "desc": "Seletor de data"
+        },
+        {
+            "var": "{{form:month|competencia|Mês/Ano}}",
+            "desc": "Seletor de mês e ano (competência)"
+        }
+    ],
+    "meus_dados": [
+        {
+            "var": "{{userName}}",
+            "desc": "Seu nome completo"
+        },
+        {
+            "var": "{{userEmail}}",
+            "desc": "Seu endereço de email"
+        },
+        {
+            "var": "{{userPhone}}",
+            "desc": "Seu telefone"
+        },
+        {
+            "var": "{{userCompany}}",
+            "desc": "Sua empresa ou organização"
+        },
+        {
+            "var": "{{userRole}}",
+            "desc": "Seu cargo ou função"
+        }
+    ],
+    "sociais": [
+        {
+            "var": "{{cnpj:{{input:CNPJ?}}}}",
+            "desc": "🏢 Consulta CNPJ — retorna todos os dados da empresa (Razão Social, Endereço, CNAE...)"
+        },
+        {
+            "var": "{{cnpj.razao:{{input:CNPJ?}}}}",
+            "desc": "🏢 CNPJ → Razão Social"
+        },
+        {
+            "var": "{{cnpj.fantasia:{{input:CNPJ?}}}}",
+            "desc": "🏢 CNPJ → Nome Fantasia"
+        },
+        {
+            "var": "{{cnpj.endereco:{{input:CNPJ?}}}}",
+            "desc": "🏢 CNPJ → Endereço completo (Rua, Número, Bairro, Cidade/UF, CEP)"
+        },
+        {
+            "var": "{{cnpj.logradouro:{{input:CNPJ?}}}}",
+            "desc": "🏢 CNPJ → Logradouro (rua/avenida)"
+        },
+        {
+            "var": "{{cnpj.numero:{{input:CNPJ?}}}}",
+            "desc": "🏢 CNPJ → Número do endereço"
+        },
+        {
+            "var": "{{cnpj.bairro:{{input:CNPJ?}}}}",
+            "desc": "🏢 CNPJ → Bairro"
+        },
+        {
+            "var": "{{cnpj.cidade:{{input:CNPJ?}}}}",
+            "desc": "🏢 CNPJ → Cidade"
+        },
+        {
+            "var": "{{cnpj.uf:{{input:CNPJ?}}}}",
+            "desc": "🏢 CNPJ → UF (estado)"
+        },
+        {
+            "var": "{{cnpj.cep:{{input:CNPJ?}}}}",
+            "desc": "🏢 CNPJ → CEP"
+        },
+        {
+            "var": "{{cnpj.cnae:{{input:CNPJ?}}}}",
+            "desc": "🏢 CNPJ → Atividade principal (CNAE)"
+        },
+        {
+            "var": "{{cnpj.situacao:{{input:CNPJ?}}}}",
+            "desc": "🏢 CNPJ → Situação cadastral (Ativa, Baixada...)"
+        },
+        {
+            "var": "{{cnpj.telefone:{{input:CNPJ?}}}}",
+            "desc": "🏢 CNPJ → Telefone"
+        },
+        {
+            "var": "{{cnpj.email:{{input:CNPJ?}}}}",
+            "desc": "🏢 CNPJ → Email"
+        },
+        {
+            "var": "{{cep:{{input:CEP?}}}}",
+            "desc": "📮 Consulta CEP — retorna endereço completo (Logradouro, Bairro, Cidade/UF)"
+        },
+        {
+            "var": "{{cep.logradouro:{{input:CEP?}}}}",
+            "desc": "📮 CEP → Logradouro (rua/avenida)"
+        },
+        {
+            "var": "{{cep.bairro:{{input:CEP?}}}}",
+            "desc": "📮 CEP → Bairro"
+        },
+        {
+            "var": "{{cep.cidade:{{input:CEP?}}}}",
+            "desc": "📮 CEP → Cidade"
+        },
+        {
+            "var": "{{cep.uf:{{input:CEP?}}}}",
+            "desc": "📮 CEP → UF (estado)"
+        }
+    ],
+    "consultas": [
+        {
+            "var": "{{cotacao:USD}}",
+            "desc": "💱 Cotação oficial do dólar (BACEN/PTAX) — compra"
+        },
+        {
+            "var": "{{cotacao:USD|venda}}",
+            "desc": "💱 Cotação — venda"
+        },
+        {
+            "var": "{{cotacao:USD|data}}",
+            "desc": "📅 Data da cotação consultada"
+        },
+        {
+            "var": "{{cotacao:EUR}}",
+            "desc": "💱 Cotação do euro (troque o código: USD, EUR, GBP...)"
+        },
+        {
+            "var": "{{ptax:USD}}",
+            "desc": "🏦 Somente a PTAX oficial do BACEN (sem fallback)"
+        },
+        {
+            "var": "{{clima:São Paulo}}",
+            "desc": "🌤️ Clima atual da cidade + mín/máx do dia"
+        },
+        {
+            "var": "{{clima:São Paulo|temp}}",
+            "desc": "🌡️ Temperatura atual"
+        },
+        {
+            "var": "{{clima:São Paulo|max}}",
+            "desc": "🔥 Temperatura máxima do dia"
+        },
+        {
+            "var": "{{clima:São Paulo|min}}",
+            "desc": "❄️ Temperatura mínima do dia"
+        },
+        {
+            "var": "{{clima:São Paulo|condicao}}",
+            "desc": "☁️ Condição do tempo (nublado, chuva...)"
+        }
+    ]
+}

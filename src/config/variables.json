@@ -1,0 +1,97 @@
+{
+  "categories": {
+    "contexto": { "icon": "📍", "name": "Contexto" },
+    "data_hora": { "icon": "📅", "name": "Data & Hora" },
+    "email": { "icon": "📧", "name": "Email" },
+    "tratamento": { "icon": "🤝", "name": "Tratamento" },
+    "usuario": { "icon": "👤", "name": "Usuário" },
+    "formatacao": { "icon": "🎨", "name": "Formatação" },
+    "links": { "icon": "🔗", "name": "Links" },
+    "avancado": { "icon": "⚙️", "name": "Avançado" },
+    "interativo": { "icon": "🖱️", "name": "Interativo" },
+    "logica_ia": { "icon": "🧠", "name": "Lógica & IA" },
+    "forms": { "icon": "📝", "name": "Forms" }
+  },
+  "definitions": {
+    "{{DATA}}": {
+      "description": "Data atual formatada",
+      "examples": ["{{DATA}}", "{{DATA:DD/MM/YYYY}}", "{{DATA:+7_dias}}"],
+      "category": "data_hora"
+    },
+    "{{HORA}}": {
+      "description": "Hora atual",
+      "examples": ["{{HORA}}", "{{HORA:HH:mm}}"],
+      "category": "data_hora"
+    },
+    "{{SAUDACAO}}": {
+      "description": "Saudação baseada no horário",
+      "examples": ["{{SAUDACAO}}"],
+      "category": "data_hora"
+    },
+    "{{nomeDestinatario}}": {
+      "description": "Nome do destinatário do email (Gmail)",
+      "examples": ["{{nomeDestinatario}}"],
+      "category": "contexto"
+    },
+    "{{assuntoEmail}}": {
+      "description": "Assunto atual do email",
+      "examples": ["{{assuntoEmail}}"],
+      "category": "contexto"
+    },
+    "{{clipboard}}": {
+      "description": "Conteúdo da área de transferência",
+      "examples": ["{{clipboard}}"],
+      "category": "links"
+    },
+    "{{pageTitle}}": {
+      "description": "Título da página atual",
+      "examples": ["{{pageTitle}}"],
+      "category": "links"
+    },
+    "{{pageURL}}": {
+      "description": "URL da página atual",
+      "examples": ["{{pageURL}}"],
+      "category": "links"
+    },
+    "{{UUID}}": {
+      "description": "Gera um ID único (UUID v4)",
+      "examples": ["{{UUID}}"],
+      "category": "avancado"
+    },
+    "{{calc:}}": {
+      "description": "Calculadora matemática",
+      "examples": ["{{calc:10+5}}", "{{calc:100*0.15}}"],
+      "category": "avancado"
+    },
+    "{{input:}}": {
+      "description": "Abre caixa de input para o usuário",
+      "examples": ["{{input:Qual seu nome?}}"],
+      "category": "interativo"
+    },
+    "{{selecionar:}}": {
+      "description": "Menu dropdown com opções",
+      "examples": ["{{selecionar:Sim,Não,Talvez}}"],
+      "category": "interativo"
+    },
+    "{{gemini:}}": {
+      "description": "Gera conteúdo usando IA Gemini",
+      "examples": ["{{gemini:Resuma este texto}}"],
+      "category": "logica_ia"
+    },
+    "{{primeira_data}}": {
+      "description": "Seletor de data: Primeira Data",
+      "examples": ["{{primeira_data}}"],
+      "category": "data_hora"
+    },
+    "{{segunda_data}}": {
+      "description": "Seletor de data: Segunda Data",
+      "examples": ["{{segunda_data}}"],
+      "category": "data_hora"
+    },
+    "{{terceira_data}}": {
+      "description": "Seletor de data: Terceira Data",
+      "examples": ["{{terceira_data}}"],
+      "category": "data_hora"
+    }
+  }
+}

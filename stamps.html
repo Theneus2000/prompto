@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Prompto - Biblioteca de Carimbos</title>
+  <link rel="stylesheet" href="vendor/fonts.css">
+  <link rel="stylesheet" href="baseline.css">
+  <script>
+    // Aplicar tema ANTES do body render
+    try {
+      chrome.storage.local.get(['theme'], function(d) {
+        var t = (d && d.theme) || 'dark';
+        document.documentElement.className = t + '-theme';
+      });
+    } catch(e) {}
+  </script>
+  <link rel="stylesheet" href="stamps.css">
+</head>
+<body class="stamps-page">
+
+  <!-- HEADER -->
+  <header class="stamps-header">
+    <div class="stamps-logo-area">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="48" height="48" class="stamps-logo">
+        <defs>
+          <filter id="neonGlow" x="-50%" y="-50%" width="200%" height="200%">
+            <feGaussianBlur stdDeviation="6" result="blur1"/>
+            <feGaussianBlur stdDeviation="12" result="blur2"/>
+            <feMerge>
+              <feMergeNode in="blur2"/>
+              <feMergeNode in="blur1"/>
+              <feMergeNode in="SourceGraphic"/>
+            </feMerge>
+          </filter>
+          <linearGradient id="circleGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#00F2FE" stop-opacity="0.15"/>
+            <stop offset="100%" stop-color="#4FACFE" stop-opacity="0.08"/>
+          </linearGradient>
+          <linearGradient id="logoGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#00F2FE"/>
+            <stop offset="100%" stop-color="#4FACFE"/>
+          </linearGradient>
+        </defs>
+        <circle cx="100" cy="100" r="85" fill="url(#circleGrad)" stroke="#00F2FE" stroke-width="2" filter="url(#neonGlow)" opacity="0.9"/>
+        <g transform="translate(100, 88) scale(0.55)" fill="url(#logoGrad)">
+          <path d="M-35 45 L-45 25 H-35 C-55 25 -70 10 -70 -10 V-35 C-70 -55 -55 -70 -35 -70 H35 C55 -70 70 -55 70 -35 V-10 C70 10 55 25 35 25 H15 L-35 45 Z"/>
+          <rect x="-8" y="-50" width="8" height="50" rx="4" transform="rotate(20 -4 -25)" fill="#0a1628"/>
+          <circle cx="35" cy="-15" r="8" fill="#0a1628"/>
+        </g>
+        <text x="100" y="168" text-anchor="middle" font-family="'Outfit', 'Inter', sans-serif" font-size="18" font-weight="600" fill="#00F2FE" opacity="0.7" letter-spacing="2">360°</text>
+      </svg>
+      <h1 class="stamps-title">Societário 360°</h1>
+    </div>
+    <button class="btn-novo-carimbo" id="btnNovoCarimbo">+ Novo Carimbo</button>
+  </header>
+
+  <!-- BUSCA -->
+  <div class="stamps-search">
+    <input type="text" id="buscaInput" placeholder="🔍 Buscar por CNPJ ou nome..." />
+  </div>
+
+  <!-- GRID DE CARIMBOS -->
+  <div class="stamps-grid" id="stampsGrid"></div>
+
+  <!-- ESTADO VAZIO -->
+  <div class="stamps-empty" id="stampsEmpty" style="display:none;">
+    <div class="stamps-empty-icon">🏷️</div>
+    <div class="stamps-empty-text">Nenhum carimbo salvo ainda</div>
+    <button class="btn-novo-carimbo" id="btnNovoCarimboEmpty">+ Criar Primeiro Carimbo</button>
+  </div>
+
+  <!-- MODAL: NOVO CARIMBO -->
+  <div class="stamp-modal-overlay" id="modalOverlay">
+    <div class="stamp-modal">
+      <div class="stamp-modal-header">
+        <h2 id="modalTitle">Gerar Novo Carimbo</h2>
+        <button class="stamp-modal-close" id="modalClose">&times;</button>
+      </div>
+
+      <!-- Seletor de Modelo -->
+      <div class="stamp-model-tabs" id="modelTabs">
+        <button class="stamp-tab ativo" data-model="cantoneira">🏢 Cantoneira</button>
+        <button class="stamp-tab" data-model="profissional">✍️ Profissional</button>
+        <button class="stamp-tab" data-model="digital">📄 Digital</button>
+      </div>
+
+      <!-- === FORMULÁRIO: CANTONEIRA === -->
+      <div class="stamp-form-section" id="formCantoneira">
+        <div class="stamp-cnpj-row">
+          <input type="text" id="inputCNPJ" placeholder="00.000.000/0000-00" maxlength="18" />
+          <button id="btnBuscar">Buscar</button>
+        </div>
+        <div class="stamp-aviso" id="stampAviso">
+          ⚠️ Não foi possível consultar a API. Preencha os dados manualmente.
+        </div>
+        <div class="stamp-form">
+          <div class="campo-completo">
+            <label>Nome / Razão Social</label>
+            <input type="text" id="campoNome" placeholder="Razão Social da Empresa" />
+          </div>
+          <div class="campo-completo">
+            <label>Endereço</label>
+            <input type="text" id="campoEndereco" placeholder="Rua, Número, Complemento" />
+          </div>
+          <div>
+            <label>Bairro</label>
+            <input type="text" id="campoBairro" placeholder="Bairro" />
+          </div>
+          <div>
+            <label>CEP</label>
+            <input type="text" id="campoCEP" placeholder="00000-000" maxlength="9" />
+          </div>
+          <div>
+            <label>Cidade</label>
+            <input type="text" id="campoCidade" placeholder="Cidade" />
+          </div>
+          <div>
+            <label>UF</label>
+            <input type="text" id="campoUF" placeholder="SP" maxlength="2" class="campo-uf" />
+          </div>
+        </div>
+      </div>
+
+      <!-- === FORMULÁRIO: ASSINATURA PROFISSIONAL === -->
+      <div class="stamp-form-section" id="formProfissional" style="display:none;">
+        <div class="stamp-form">
+          <div class="campo-completo">
+            <label>Nome Completo</label>
+            <input type="text" id="campoProfNome" placeholder="Dr. João da Silva" />
+          </div>
+          <div class="campo-completo">
+            <label>Profissão</label>
+            <input type="text" id="campoProfissao" placeholder="Ex: Médico, Advogado, Dentista..." list="listaProfissoes" />
+            <datalist id="listaProfissoes">
+              <option value="Médico">
+              <option value="Advogado">
+              <option value="Dentista">
+              <option value="Farmacêutico">
+              <option value="Veterinário">
+              <option value="Nutricionista">
+              <option value="Psicólogo">
+              <option value="Engenheiro">
+              <option value="Contador">
+              <option value="Arquiteto">
+              <option value="Professor">
+              <option value="Enfermeiro">
+              <option value="Fisioterapeuta">
+              <option value="Odontólogo">
+              <option value="Biomedicino">
+              <option value="Relações Públicas">
+            </datalist>
+          </div>
+          <div class="campo-completo">
+            <label>Registro / Conselho</label>
+            <input type="text" id="campoRegistro" placeholder="Ex: CRM 12345 / SP" />
+          </div>
+          <div class="campo-completo">
+            <label>Logo (opcional)</label>
+            <div class="logo-upload-area" id="logoUploadArea">
+              <input type="file" id="logoInput" accept="image/*" style="display:none;" />
+              <div class="logo-preview" id="logoPreview">
+                <span class="logo-placeholder">📷 Enviar logo</span>
+              </div>
+              <button class="logo-remove" id="logoRemove" title="Remover logo" style="display:none;">✕</button>
+            </div>
+          </div>
+          <div class="campo-completo">
+            <label>Ícone (quando sem logo)</label>
+            <div class="icon-picker" id="iconPicker">
+              <!-- Preenchido via JS pelo IconCatalog -->
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- === FORMULÁRIO: ASSINATURA DIGITAL === -->
+      <div class="stamp-form-section" id="formDigital" style="display:none;">
+        <div class="stamp-form">
+          <div class="campo-completo">
+            <label>Nome Completo</label>
+            <input type="text" id="campoDigNome" placeholder="Marco Antonio Bezerra" />
+          </div>
+          <div class="campo-completo">
+            <label>CPF</label>
+            <input type="text" id="campoCPF" placeholder="000.000.000-00" maxlength="14" />
+          </div>
+          <div class="campo-completo">
+            <label>Cargo / Função</label>
+            <input type="text" id="campoCargo" placeholder="Analista de RH" />
+          </div>
+          <div class="campo-completo">
+            <label>Órgão / Empresa</label>
+            <input type="text" id="campoOrgao" placeholder="Prefeitura de São Paulo" />
+          </div>
+          <div class="campo-completo">
+            <label>Texto Legal</label>
+            <input type="text" id="campoTextoLegal" placeholder="Assinado digitalmente conforme MP 2.200-2/2001" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Preview -->
+      <div class="stamp-preview" id="stampPreview">
+        <canvas id="previewCanvas" width="720" height="405"></canvas>
+      </div>
+
+      <!-- Ações -->
+      <div class="stamp-modal-actions">
+        <button class="btn-copiar" id="btnCopiar">📋 Copiar</button>
+        <button class="btn-download" id="btnDownload">⬇ Download</button>
+        <button class="btn-salvar" id="btnSalvar">💾 Salvar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div class="stamp-toast" id="stampToast"></div>
+
+  <!-- MODAL: CONFIRMAR EXCLUSÃO -->
+  <div class="confirm-overlay" id="confirmOverlay">
+    <div class="confirm-modal">
+      <div class="confirm-icon">🗑️</div>
+      <h3 class="confirm-title">Excluir carimbo?</h3>
+      <p class="confirm-text">Esta ação não pode ser desfeita.</p>
+      <div class="confirm-actions">
+        <button class="confirm-btn-cancel" id="confirmCancel">Cancelar</button>
+        <button class="confirm-btn-delete" id="confirmDelete">Excluir</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts -->
+  <script src="src/stamps/stamp-api.js"></script>
+  <script src="src/stamps/stamp-storage.js"></script>
+  <script src="src/stamps/icon-catalog.js"></script>
+  <script src="src/stamps/stamp-renderer.js"></script>
+  <script src="src/stamps/stamps.js"></script>
+</body>
+</html>

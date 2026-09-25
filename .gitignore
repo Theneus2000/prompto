@@ -1,0 +1,31 @@
+# Release artifacts / snapshots
+*.zip
+prompto-v*-chrome-store/
+
+# Sites e docs que não são runtime da extensão
+landing/
+site-historia/
+docs/
+premium-tester/
+
+# Scratch de agentes / ferramentas de design
+.superpowers/
+.impeccable/
+
+# Código morto e assets órfãos (não referenciados pelo runtime)
+background.js
+popup.premium.css
+out.html
+outfit.css
+folder_variavel_imagem.html
+i.a_prompto.json
+
+# Ícones obsoletos (manifest usa só icon16/32/48/128.png)
+icons/old/
+icons/*.txt
+icons/Icon256.png
+icons/nv icon128.png
+
+# Editor / SO
+.DS_Store
+Thumbs.db

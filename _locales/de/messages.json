@@ -1,0 +1,14 @@
+{
+  "extensionName": {
+    "message": "Prompto",
+    "description": "Erweiterungsname"
+  },
+  "extensionDescription": {
+    "message": "KI-Text Expander. 📊 Persönliche Analysen, Themen, Smart Templates und mehr!",
+    "description": "Erweiterungsbeschreibung"
+  },
+  "cat_tratamento": {
+    "message": "🤝 Anrede",
+    "description": "Registerkarte für automatische Anrede"
+  }
+}

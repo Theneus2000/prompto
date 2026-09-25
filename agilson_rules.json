@@ -1,0 +1,110 @@
+{
+    "rules": [
+        {
+            "id": "saudacao",
+            "match": ["prezado", "prezada", "prezados", "olá", "bom dia", "boa tarde"],
+            "skipIf": ["{{saudacao}}", "{{nomedestinatario}}"],
+            "action": "replace",
+            "suggestion": "{{SAUDACAO}}, {{nomeDestinatario}}!",
+            "label": "Saudação adaptativa",
+            "emoji": "👋"
+        },
+        {
+            "id": "saudacao_prezados",
+            "match": ["prezado", "prezada", "prezados"],
+            "skipIf": ["{{saudacao}}", "{{SAUDACAO}}"],
+            "action": "replace",
+            "suggestion": "Prezados, {{SAUDACAO}}!",
+            "label": "Saudação com Prezados",
+            "emoji": "👋"
+        },
+        {
+            "id": "competencia",
+            "match": ["competência", "competencia"],
+            "action": "append",
+            "suggestion": "📆 Competência: {{MES_ANO_ATUAL}}",
+            "label": "Competência",
+            "emoji": "📆"
+        },
+        {
+            "id": "prazo_sla",
+            "match": ["prazo", "sla", "retorno", "até quando"],
+            "action": "append",
+            "suggestion": "📅 Analisaremos até {{data:+3_dias:DD/MM}} às {{HORA}}.",
+            "label": "Prazo e SLA",
+            "emoji": "⏰"
+        },
+        {
+            "id": "triagem_chamado",
+            "match": ["chamado", "ticket", "suporte"],
+            "action": "append",
+            "suggestion": "{{selecionar:Status, Dúvida de Pagamento, Erro de Sistema, Troca/Devolução}}",
+            "label": "Triagem de chamado",
+            "emoji": "🎫"
+        },
+        {
+            "id": "prospeccao",
+            "match": ["prospecção", "prospeccao", "linkedin", "sdr"],
+            "action": "append",
+            "suggestion": "Olá, vi no seu perfil que você atua na {{pageTitle}}.",
+            "label": "Prospecção com contexto",
+            "emoji": "🎯"
+        },
+        {
+            "id": "agendamento",
+            "match": ["reunião", "reuniao", "demonstração", "demonstracao", "demo", "agendar"],
+            "action": "append",
+            "suggestion": "Teria disponibilidade para uma demonstração na {{calendario:Data da Demo}}?",
+            "label": "Agendamento de reunião",
+            "emoji": "📅"
+        },
+        {
+            "id": "analise_texto",
+            "match": ["resuma", "extraia", "pontos-chave", "pontos chave"],
+            "action": "append",
+            "suggestion": "{{gemini:Extraia 3 ações práticas do texto a seguir: {{selectedText}}}}",
+            "label": "Análise de texto",
+            "emoji": "🧠"
+        },
+        {
+            "id": "clipboard_limpeza",
+            "match": ["bagunçado", "limpar", "reformate", "reorganize"],
+            "action": "append",
+            "suggestion": "{{gemini:Reescreva este conteúdo tornando-o mais profissional: {{clipboard}}}}",
+            "label": "Limpeza de conteúdo",
+            "emoji": "🧹"
+        },
+        {
+            "id": "id_rastreabilidade",
+            "match": ["bug", "protocolo", "registro", "log", "contrato"],
+            "action": "append",
+            "suggestion": "[BUG-{{contador:bug_id}}] {{DATA:DD/MM/YYYY}} ({{UUID}})",
+            "label": "ID único e rastreabilidade",
+            "emoji": "🔖"
+        },
+        {
+            "id": "fallback_dados",
+            "match": ["cliente", "destinatário", "destinatario"],
+            "action": "append",
+            "suggestion": "{{se_vazio:nomeDestinatario|Cliente}}",
+            "label": "Fallback de dados",
+            "emoji": "🛡️"
+        },
+        {
+            "id": "data_atual",
+            "match": ["data de hoje", "hoje é", "data atual"],
+            "action": "append",
+            "suggestion": "{{DATA_EXTENSO}}",
+            "label": "Data atual por extenso",
+            "emoji": "📅"
+        },
+        {
+            "id": "encerramento",
+            "match": ["atenciosamente", "obrigado", "grato", "att"],
+            "action": "append",
+            "suggestion": "Atenciosamente, {{userName}}",
+            "label": "Encerramento",
+            "emoji": "🙏"
+        }
+    ]
+}

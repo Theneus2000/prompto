@@ -1,0 +1,14 @@
+{
+  "extensionName": {
+    "message": "Prompto",
+    "description": "Nombre de la extensión"
+  },
+  "extensionDescription": {
+    "message": "Expansor de texto con IA. 📊 Analíticas personales, temas, Smart Templates ¡y más!",
+    "description": "Descripción de la extensión"
+  },
+  "cat_tratamento": {
+    "message": "🤝 Saludo",
+    "description": "Pestaña de saludo automático"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "extensionName": {
+    "message": "Prompto",
+    "description": "Назва розширення"
+  },
+  "extensionDescription": {
+    "message": "AI Текстовий розширювач. 📊 Особиста аналітика, теми, Smart Templates і багато іншого!",
+    "description": "Опис розширення"
+  },
+  "cat_tratamento": {
+    "message": "🤝 Вітання",
+    "description": "Вкладка автоматичного вітання"
+  }
+}

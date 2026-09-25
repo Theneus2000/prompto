@@ -1,0 +1,45 @@
+{
+  "levels": {
+    "thresholds": [
+      0,
+      3000,
+      9000,
+      18000,
+      54000,
+      144000,
+      432000,
+      1296000,
+      3024000,
+      12960000
+    ],
+    "names": {
+      "pt-BR": ["Start", "Iniciado", "Velocista", "Turbo", "Bot", "Automação", "Hacker", "Senhor do Tempo", "Oráculo", "Singularidade"],
+      "en-US": ["Start", "Beginner", "Speedster", "Turbo", "Bot", "Automation", "Hacker", "Time Lord", "Oracle", "Singularity"],
+      "es-ES": ["Inicio", "Iniciado", "Velocista", "Turbo", "Bot", "Automatización", "Hacker", "Señor del Tiempo", "Oráculo", "Singularidad"],
+      "de-DE": ["Start", "Anfänger", "Sprinter", "Turbo", "Bot", "Automatisierung", "Hacker", "Zeitherr", "Orakel", "Singularität"],
+      "uk-UA": ["Старт", "Початківець", "Спритник", "Турбо", "Бот", "Автоматизація", "Хакер", "Володар Часу", "Оракул", "Сингулярність"],
+      "pt-PT": ["Start", "Iniciado", "Velocista", "Turbo", "Bot", "Automação", "Hacker", "Senhor do Tempo", "Oráculo", "Singularidade"]
+    },
+    "visuals": {
+      "1": { "emoji": "🌱", "size": "60px" },
+      "2": { "emoji": "🌿", "size": "60px" },
+      "3": { "emoji": "⚡", "size": "60px" },
+      "4": { "emoji": "🚀", "size": "60px" },
+      "5": { "emoji": "🤖", "size": "60px" },
+      "6": { "emoji": "⚙️", "size": "60px" },
+      "7": { "emoji": "💻", "size": "60px" },
+      "8": { "emoji": "⏰", "size": "60px" },
+      "9": { "emoji": "🔮", "size": "60px" },
+      "10": { "emoji": "👑", "size": "80px", "effect": "drop-shadow(0 0 20px oklch(80% 0.22 85))" }
+    }
+  },
+  "timeCalculation": {
+    "charsPerMinute": 200,
+    "milestones": {
+      "seconds": 60,
+      "minutes": 60,
+      "hours": 24,
+      "days": 30
+    }
+  }
+}
