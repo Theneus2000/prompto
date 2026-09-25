@@ -320,17 +320,17 @@
 
     init: function(container) {
       container.innerHTML = [
-        '<div class="stamps-search">',
-          '<input type="text" id="linksBusca" placeholder="\u{1F50D} Buscar por nome, URL ou categoria..." />',
-        '</div>',
-        '<div style="padding: 0 28px 8px;">',
-          '<button class="btn-novo-carimbo" data-action="novo">+ Novo Link</button>',
+        '<div class="links-toolbar">',
+          '<div class="stamps-search">',
+            '<input type="text" id="linksBusca" placeholder="Buscar por nome, URL ou categoria..." />',
+          '</div>',
+          '<button class="btn-novo-carimbo" data-action="novo">+ Novo link</button>',
         '</div>',
         '<div class="links-categorias" id="linksGrid"></div>',
         '<div class="stamps-empty" id="linksEmpty" style="display:none;">',
           '<div class="stamps-empty-icon">\u{1F517}</div>',
           '<div class="stamps-empty-text">Nenhum link salvo ainda</div>',
-          '<button class="btn-novo-carimbo" data-action="novo" id="btnNovoLinkEmpty">+ Adicionar Primeiro Link</button>',
+          '<button class="btn-novo-carimbo" data-action="novo" id="btnNovoLinkEmpty">+ Adicionar primeiro link</button>',
         '</div>',
 
         '<div class="stamp-modal-overlay" id="linksModalOverlay">',
