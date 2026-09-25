@@ -65,6 +65,7 @@
         "src/s360/*.css",
         "src/s360/tools/carimbos/*.js",
         "src/s360/tools/mesclador/*.js",
+        "src/s360/tools/links/*.js",
         "vendor/pdf-lib.min.js",
         "stamps.html",
         "stamps.css",
