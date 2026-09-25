@@ -160,7 +160,7 @@
     }
     refs.empty.style.display = 'none';
 
-    var grupos = {};
+    var grupos = Object.create(null);
     filtrados.forEach(function(l) {
       if (!grupos[l.categoria]) grupos[l.categoria] = [];
       grupos[l.categoria].push(l);
@@ -197,7 +197,7 @@
   function atualizarDatalistCategorias() {
     var dl = document.getElementById('linksCategoriasDatalist');
     if (!dl) return;
-    var cats = {};
+    var cats = Object.create(null);
     state.links.forEach(function(l) { cats[l.categoria] = true; });
     dl.innerHTML = Object.keys(cats).sort(function(a, b) { return a.localeCompare(b, 'pt-BR'); })
       .map(function(c) { return '<option value="' + escapeHtml(c) + '">'; }).join('');
