@@ -161,6 +161,21 @@ class BackgroundManager {
                     sendResponse(await this.lookupClima(request.cidade));
                     break;
 
+                case 'openUrl': {
+                    const safe = this.validateOpenUrl(request.url);
+                    if (!safe) {
+                        sendResponse({ error: 'URL inválida ou bloqueada' });
+                        break;
+                    }
+                    try {
+                        await chrome.tabs.create({ url: safe });
+                        sendResponse({ success: true });
+                    } catch (e) {
+                        sendResponse({ error: e.message });
+                    }
+                    break;
+                }
+
                 default:
                     sendResponse({ error: 'Ação não reconhecida' });
             }
@@ -168,6 +183,27 @@ class BackgroundManager {
             console.error('Erro:', error);
             sendResponse({ error: error.message });
         }
+    }
+
+    validateOpenUrl(raw) {
+        const BLOCKED_SCHEMES = ['javascript', 'data', 'vbscript', 'file'];
+        let u = String(raw || '').trim();
+        if (!u) return null;
+        if (!/^[a-z][a-z0-9+.\-]*:/i.test(u)) u = 'https://' + u;
+        const m = u.match(/^([a-z][a-z0-9+.\-]*):/i);
+        if (!m) return null;
+        const scheme = m[1].toLowerCase();
+        if (BLOCKED_SCHEMES.indexOf(scheme) !== -1) return null;
+        if (scheme === 'http' || scheme === 'https') {
+            try {
+                const parsed = new URL(u);
+                if (!parsed.hostname) return null;
+                return parsed.href;
+            } catch (e) { return null; }
+        }
+        // esquema custom: exige "://" (ex.: zoommtg://zoom.us/join)
+        if (!/^[a-z][a-z0-9+.\-]*:\/\//i.test(u)) return null;
+        return u;
     }
 
     // ========================================
