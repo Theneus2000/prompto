@@ -1,5 +1,9 @@
 const translations = {
     "pt-BR": {
+        "bang_placeholder": "!adp ou !adp folha de ponto...",
+        "bang_no_bangs": "Nenhum bang cadastrado. Crie um na Central de Links (S360).",
+        "bang_not_found": "Bang não encontrado",
+        "bang_open_error": "Não foi possível abrir o bang",
         "progress": "✨ Progresso",
         "total": "📊 Total",
         "prompts_created": "Promptos Criados",
@@ -248,6 +252,10 @@ const translations = {
         "toggle_theme": "Alternar Tema"
     },
     "en-US": {
+        "bang_placeholder": "!adp or !adp payroll report...",
+        "bang_no_bangs": "No bangs yet. Create one in Link Center (S360).",
+        "bang_not_found": "Bang not found",
+        "bang_open_error": "Could not open the bang",
         "progress": "✨ Progress",
         "total": "📊 Total",
         "prompts_created": "Prompts Created",
@@ -496,6 +504,10 @@ const translations = {
         "toggle_theme": "Toggle Theme"
     },
     "es-ES": {
+        "bang_placeholder": "!adp o !adp informe de nómina...",
+        "bang_no_bangs": "Aún no hay bangs. Crea uno en Centro de Enlaces (S360).",
+        "bang_not_found": "Bang no encontrado",
+        "bang_open_error": "No se pudo abrir el bang",
         "progress": "✨ Progreso",
         "total": "📊 Total",
         "prompts_created": "Promptos Creados",
@@ -743,6 +755,10 @@ const translations = {
     },
     // German (Alemão)
     "de-DE": {
+        "bang_placeholder": "!adp oder !adp abrechnungsbericht...",
+        "bang_no_bangs": "Noch keine Bangs. Erstelle einen im Link-Center (S360).",
+        "bang_not_found": "Bang nicht gefunden",
+        "bang_open_error": "Bang konnte nicht geöffnet werden",
         "progress": "✨ Fortschritt",
         "total": "📊 Gesamt",
         "prompts_created": "Prompts erstellt",
@@ -988,6 +1004,10 @@ const translations = {
     },
     // Ukrainian (Ucraniano)
     "uk-UA": {
+        "bang_placeholder": "!adp або !adp звіт про зарплату...",
+        "bang_no_bangs": "Bangів ще немає. Створіть у Центрі посилань (S360).",
+        "bang_not_found": "Bang не знайдено",
+        "bang_open_error": "Не вдалося відкрити bang",
         "progress": "✨ Прогрес",
         "total": "📊 Всього",
         "prompts_created": "Створено промптів",
@@ -1233,6 +1253,10 @@ const translations = {
     },
     // Portuguese (Portugal)
     "pt-PT": {
+        "bang_placeholder": "!adp ou !adp folha de ponto...",
+        "bang_no_bangs": "Nenhum bang criado. Crie um na Central de Ligações (S360).",
+        "bang_not_found": "Bang não encontrado",
+        "bang_open_error": "Não foi possível abrir o bang",
         "progress": "✨ Progresso",
         "total": "📊 Total",
         "prompts_created": "Prompts Criados",
