@@ -51,7 +51,9 @@
         nome: item.nome.trim(),
         url: item.url.trim(),
         emoji: typeof item.emoji === 'string' && item.emoji.trim() ? item.emoji.trim() : '\u{1F517}',
-        categoria: typeof item.categoria === 'string' && item.categoria.trim() ? item.categoria.trim() : 'Sem categoria'
+        categoria: typeof item.categoria === 'string' && item.categoria.trim() ? item.categoria.trim() : 'Sem categoria',
+        bang: typeof item.bang === 'string' && /^[a-z0-9-]{1,20}$/.test(item.bang.trim())
+          ? item.bang.trim().toLowerCase() : ''
       });
     });
     return out;
@@ -138,11 +140,13 @@
   function renderGrid() {
     if (!refs.grid) return;
     var q = state.busca.trim().toLowerCase();
+    var qb = q.charAt(0) === '!' ? q.slice(1) : q;
     var filtrados = state.links.filter(function(l) {
       if (!q) return true;
       return l.nome.toLowerCase().indexOf(q) !== -1 ||
         l.categoria.toLowerCase().indexOf(q) !== -1 ||
-        l.url.toLowerCase().indexOf(q) !== -1;
+        l.url.toLowerCase().indexOf(q) !== -1 ||
+        (l.bang && l.bang.indexOf(qb) !== -1);
     });
 
     if (!filtrados.length) {
@@ -179,7 +183,8 @@
             '" title="Abrir ' + escapeHtml(l.nome) + '">' +
             '<div class="links-card-emoji">' + escapeHtml(l.emoji) + '</div>' +
             '<div class="links-card-info">' +
-              '<div class="links-card-nome">' + escapeHtml(l.nome) + '</div>' +
+              '<div class="links-card-nome">' + escapeHtml(l.nome) +
+                (l.bang ? ' <span class="links-card-bang">!' + escapeHtml(l.bang) + '</span>' : '') + '</div>' +
               '<div class="links-card-url">' + escapeHtml(extrairDominio(l.url)) + '</div>' +
             '</div>' +
             '<div class="links-card-actions">' +
@@ -225,12 +230,14 @@
       document.getElementById('linksCampoUrl').value = link.url;
       document.getElementById('linksCampoEmoji').value = link.emoji;
       document.getElementById('linksCampoCategoria').value = link.categoria;
+      document.getElementById('linksCampoBang').value = link.bang || '';
     } else {
       document.getElementById('linksModalTitle').textContent = 'Novo Link';
       document.getElementById('linksCampoNome').value = '';
       document.getElementById('linksCampoUrl').value = '';
       document.getElementById('linksCampoEmoji').value = '\u{1F517}';
       document.getElementById('linksCampoCategoria').value = '';
+      document.getElementById('linksCampoBang').value = '';
     }
     overlay.classList.add('ativo');
     setTimeout(function() {
@@ -250,6 +257,20 @@
     var urlRaw = document.getElementById('linksCampoUrl').value.trim();
     var emoji = document.getElementById('linksCampoEmoji').value.trim() || '\u{1F517}';
     var categoria = document.getElementById('linksCampoCategoria').value.trim() || 'Sem categoria';
+    var bangRaw = document.getElementById('linksCampoBang').value.trim().toLowerCase();
+    var bang = '';
+    if (bangRaw) {
+      if (!/^[a-z0-9-]{1,20}$/.test(bangRaw)) {
+        mostrarErro('Gatilho inválido: use apenas letras minúsculas, números e hífen (máx. 20 caracteres).');
+        return;
+      }
+      var bangDuplicado = state.links.some(function(l) { return l.bang === bangRaw && l.id !== state.editId; });
+      if (bangDuplicado) {
+        mostrarErro('Já existe um link com o gatilho !' + bangRaw + '.');
+        return;
+      }
+      bang = bangRaw;
+    }
 
     if (!nome) { mostrarErro('Informe um nome.'); return; }
     var url = normalizeUrl(urlRaw);
@@ -260,9 +281,9 @@
 
     if (state.editId) {
       var idx = state.links.findIndex(function(l) { return l.id === state.editId; });
-      if (idx !== -1) state.links[idx] = { id: state.editId, nome: nome, url: url, emoji: emoji, categoria: categoria };
+      if (idx !== -1) state.links[idx] = { id: state.editId, nome: nome, url: url, emoji: emoji, categoria: categoria, bang: bang };
     } else {
-      state.links.push({ id: uuid(), nome: nome, url: url, emoji: emoji, categoria: categoria });
+      state.links.push({ id: uuid(), nome: nome, url: url, emoji: emoji, categoria: categoria, bang: bang });
     }
     saveLinks();
     fecharForm();
@@ -322,7 +343,7 @@
       container.innerHTML = [
         '<div class="links-toolbar">',
           '<div class="stamps-search">',
-            '<input type="text" id="linksBusca" placeholder="Buscar por nome, URL ou categoria..." />',
+            '<input type="text" id="linksBusca" placeholder="Buscar por nome, URL, gatilho ou categoria..." />',
           '</div>',
           '<button class="btn-novo-carimbo" data-action="novo">+ Novo link</button>',
         '</div>',
@@ -357,6 +378,10 @@
                 '<label>Categoria</label>',
                 '<input type="text" id="linksCampoCategoria" list="linksCategoriasDatalist" placeholder="Ex: Consultas" />',
                 '<datalist id="linksCategoriasDatalist"></datalist>',
+              '</div>',
+              '<div class="campo-completo">',
+                '<label>Gatilho (bang) — opcional</label>',
+                '<input type="text" id="linksCampoBang" maxlength="20" placeholder="Ex: adp  →  !adp" />',
               '</div>',
             '</div>',
             '<div class="stamp-modal-actions">',
