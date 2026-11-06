@@ -1324,6 +1324,39 @@
             color: var(--p-muted);
             font-size: 12px;
         }
+        /* -- Estilos antes inline no markup (migrados para os temas alcancarem) -- */
+        #s360Btn { font-size: 12px; font-weight: 700; letter-spacing: -0.5px; }
+        #languageSelector { width: auto; padding: 3px 6px; font-size: 13px; background: transparent; border: 1px solid var(--border-faint); border-radius: var(--radius-sm); cursor: pointer; color: var(--text); }
+        #percentDetail { color: var(--accent); }
+        #expansionCount { color: var(--secondary); }
+        .slim-stat-divider { border-left: 1px solid var(--border-faint); padding-left: 10px; }
+        .slim-toggle-item.slim-divider { border-left: 1px solid var(--border-faint); padding-left: 12px; }
+        .row { display: flex; }
+        .row-center { display: flex; align-items: center; }
+        .gap-6 { gap: 6px; }
+        .gap-8 { gap: 8px; }
+        .editor-title-row { display: flex; align-items: center; gap: 8px; }
+        .editor-title { font-size: 13px; font-weight: 700; color: var(--text); letter-spacing: 0.5px; }
+        .editor-badge { font-size: 9px; text-transform: uppercase; background: rgba(37, 99, 235, 0.15); color: var(--accent); padding: 2px 7px; border-radius: 10px; border: 1px solid rgba(56, 189, 248, 0.2); font-weight: 600; }
+        .editor-subtitle { font-size: 10px; color: var(--text-faint); font-weight: normal; }
+        #newTrigger, #newGroup { padding: 10px 14px; font-size: 12.5px; }
+        #newTrigger { font-weight: 500; }
+        #editor-container { min-height: 250px; font-size: 13.5px; padding: 12px 14px; }
+        #addSnippetBtn { width: 100%; }
+        #geminiApiKey { font-family: monospace; }
+        #geminiModel { flex: 1; font-size: 11px; }
+        .get-key-link { font-size: 10px; color: var(--accent); text-decoration: none; white-space: nowrap; }
+        .collapsible-drawer.drawer-spaced { margin-top: 6px; }
+        .section-card.search-card { padding: 14px; flex: initial; }
+        .section-label { font-size: 11px; font-weight: 700; letter-spacing: 0.6px; }
+        #badgeTotalSnippets { font-size: 9px; padding: 1px 6px; }
+        #searchInput { flex: 1 1 0%; padding: 7px 10px; font-size: 11px; height: 26px; }
+        #groupFilter { width: 78px; padding: 4px 6px; font-size: 10px; height: 26px; }
+        #snippetsList { max-height: 240px; min-height: 180px; gap: 4px; }
+        #versionLabel { font-size: 11px; color: var(--text-muted); letter-spacing: 0.5px; }
+        .lvl-badge { font-size: 9px; border-radius: 3px; padding: 1px 5px; letter-spacing: 1px; font-family: monospace; }
+        .lvl-badge--matrix { background: rgba(0,255,65,0.15); border: 1px solid rgba(0,255,65,0.4); color: #00ff41; }
+        .lvl-badge--gold { background: rgba(255,215,0,0.12); border: 1px solid rgba(255,215,0,0.4); color: #FFD700; }
     </style>
     <link href="quill/quill.snow.css" rel="stylesheet">
     <script src="theme-boot.js"></script>
@@ -1349,8 +1382,8 @@
 
         <div class="header-actions">
             <button id="expandBtn" class="icon-btn" title="Expandir para Dashboard" data-i18n-title="expand_dashboard">⤢</button>
-            <button id="s360Btn" class="icon-btn" title="Societário 360°" data-i18n-title="s360_title" style="font-size: 12px; font-weight: 700; letter-spacing: -0.5px;">360°</button>
-            <select id="languageSelector" aria-label="Idioma" style="width: auto; padding: 3px 6px; font-size: 13px; background: transparent; border: 1px solid var(--border-faint); border-radius: var(--radius-sm); cursor: pointer; color: var(--text);">
+            <button id="s360Btn" class="icon-btn" title="Societário 360°" data-i18n-title="s360_title">360°</button>
+            <select id="languageSelector" aria-label="Idioma">
                 <option value="pt-BR">🇧🇷</option>
                 <option value="en-US">🇺🇸</option>
                 <option value="es-ES">🇪🇸</option>
@@ -1369,7 +1402,7 @@
         <div class="slim-stat-item">
             <div class="slim-stat-header">
                 <span data-i18n="progress">✨ Progresso</span>
-                <span id="percentDetail" style="color: var(--accent);">68%</span>
+                <span id="percentDetail">68%</span>
             </div>
             <div class="exp-bar-container">
                 <div class="exp-bar-track">
@@ -1392,8 +1425,8 @@
                     <span class="slim-stat-num" id="snippetCount">42</span>
                     <span class="slim-stat-label" data-i18n="prompts_count">promptos</span>
                 </div>
-                <div style="border-left: 1px solid var(--border-faint); padding-left: 10px;">
-                    <span class="slim-stat-num" style="color: var(--secondary);" id="expansionCount">1.280</span>
+                <div class="slim-stat-divider">
+                    <span class="slim-stat-num" id="expansionCount">1.280</span>
                     <span class="slim-stat-label" data-i18n="expansions_count">expansões</span>
                 </div>
             </div>
@@ -1418,17 +1451,17 @@
         <!-- COLUNA ESQUERDA: NOVO PROMPTO (Expandido & Clean) -->
         <div class="section-card">
             <div class="section-title">
-                <div style="display: flex; align-items: center; gap: 8px;">
-                    <span style="font-size: 13px; font-weight: 700; color: #fff; letter-spacing: 0.5px;" data-i18n="new_prompt_title">⚡ NOVO PROMPTO</span>
-                    <span style="font-size: 9px; text-transform: uppercase; background: rgba(37, 99, 235, 0.15); color: var(--accent); padding: 2px 7px; border-radius: 10px; border: 1px solid rgba(56, 189, 248, 0.2); font-weight: 600;" data-i18n="editor_label">Editor</span>
+                <div class="editor-title-row">
+                    <span class="editor-title" data-i18n="new_prompt_title">⚡ NOVO PROMPTO</span>
+                    <span class="editor-badge" data-i18n="editor_label">Editor</span>
                 </div>
-                <span style="font-size: 10px; color: var(--text-faint); font-weight: normal;" data-i18n="creation_workspace">Workspace de Criação</span>
+                <span class="editor-subtitle" data-i18n="creation_workspace">Workspace de Criação</span>
             </div>
 
             <!-- Inputs principais -->
             <div class="input-inline-grid">
-                <input type="text" id="newTrigger" placeholder="Atalho de ativação (ex: /email, /pix)" maxlength="20" style="padding: 10px 14px; font-size: 12.5px; font-weight: 500;" data-i18n-placeholder="placeholder_trigger">
-                <input type="text" id="newGroup" placeholder="Grupo / Categoria (ex: Comercial)" maxlength="50" list="existingGroups" style="padding: 10px 14px; font-size: 12.5px;" data-i18n-placeholder="placeholder_group">
+                <input type="text" id="newTrigger" placeholder="Atalho de ativação (ex: /email, /pix)" maxlength="20" data-i18n-placeholder="placeholder_trigger">
+                <input type="text" id="newGroup" placeholder="Grupo / Categoria (ex: Comercial)" maxlength="50" list="existingGroups" data-i18n-placeholder="placeholder_group">
                 <datalist id="existingGroups"></datalist>
             </div>
 
@@ -1455,7 +1488,7 @@
                     </button>
                 </div>
 
-                <div id="editor-container" style="min-height: 250px; font-size: 13.5px; padding: 12px 14px;"></div>
+                <div id="editor-container"></div>
 
                 <div class="char-counter-wrapper">
                     <span id="charCount">0</span>
@@ -1467,7 +1500,7 @@
                 </div>
             </div>
 
-            <button id="addSnippetBtn" class="btn-primary" style="width: 100%;">
+            <button id="addSnippetBtn" class="btn-primary">
                 <i class="fa-solid fa-check"></i> Salvar Prompto
             </button>
 
@@ -1478,27 +1511,27 @@
                     <i class="fa-solid fa-chevron-down"></i>
                 </button>
                 <div id="geminiDrawerContent" class="drawer-content" style="display: none;">
-                    <input type="password" id="geminiApiKey" placeholder="Chave de API Gemini (AIza...)" style="font-family: monospace;" data-i18n-placeholder="placeholder_api_key">
-                    <div style="display: flex; gap: 8px; align-items: center;">
-                        <select id="geminiModel" style="flex: 1; font-size: 11px;">
+                    <input type="password" id="geminiApiKey" placeholder="Chave de API Gemini (AIza...)" data-i18n-placeholder="placeholder_api_key">
+                    <div class="row-center gap-8">
+                        <select id="geminiModel">
                             <option value="gemini-3.5-flash">Gemini 3.5 Flash (recomendado)</option>
                             <option value="gemini-3.8-flash">Gemini 3.8 Flash (mais recente)</option>
                             <option value="gemini-3-flash-preview">Gemini 3.0 Flash (Preview)</option>
                             <option value="gemini-2.5-flash">Gemini 2.5 Flash</option>
                         </select>
-                        <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener" style="font-size: 10px; color: var(--accent); text-decoration: none; white-space: nowrap;" data-i18n="get_key">Obter Chave</a>
+                        <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener" class="get-key-link" data-i18n="get_key">Obter Chave</a>
                     </div>
                 </div>
             </div>
 
             <!-- GAVETA DISCRETA: BACKUP & RESTORE -->
-            <div class="collapsible-drawer" style="margin-top: 6px;">
+            <div class="collapsible-drawer drawer-spaced">
                 <button class="drawer-toggle" id="toggleBackupDrawer" type="button">
                     <span data-i18n="backup_sync">🔄 Backup &amp; Sincronização</span>
                     <i class="fa-solid fa-chevron-down"></i>
                 </button>
                 <div id="backupDrawerContent" class="drawer-content" style="display: none;">
-                    <div style="display: flex; gap: 6px;">
+                    <div class="row gap-6">
                         <button id="exportSnippetsBtn" class="btn-ghost-sm"><i class="fa-solid fa-download"></i> Exportar</button>
                         <button id="importSnippetsBtn" class="btn-ghost-sm"><i class="fa-solid fa-upload"></i> Importar</button>
                         <button id="createBackupBtn" class="btn-ghost-sm" data-i18n="backup"><i class="fa-solid fa-database"></i> Backup</button>
@@ -1510,17 +1543,17 @@
 
         <!-- COLUNA DIREITA: MEUS PROMPTOS & CONTROLES SUTIS -->
         <div class="right-column">
-            <div class="section-card" style="padding: 14px; flex: initial;">
+            <div class="section-card search-card">
                 <div class="section-title">
-                    <div style="display: flex; align-items: center; gap: 6px;">
-                        <span style="font-size: 11px; font-weight: 700; letter-spacing: 0.6px;" data-i18n="quick_search">BUSCA RÁPIDA</span>
+                    <div class="row-center gap-6">
+                        <span class="section-label" data-i18n="quick_search">BUSCA RÁPIDA</span>
                     </div>
-                    <span class="badge-count" id="badgeTotalSnippets" style="font-size: 9px; padding: 1px 6px;">42 itens</span>
+                    <span class="badge-count" id="badgeTotalSnippets">42 itens</span>
                 </div>
 
                 <div class="search-filter-bar">
-                    <input type="text" id="searchInput" placeholder="Buscar..." style="flex: 1 1 0%; padding: 7px 10px; font-size: 11px; height: 26px;" data-i18n-placeholder="placeholder_search">
-                    <select id="groupFilter" style="width: 78px; padding: 4px 6px; font-size: 10px; height: 26px;" title="Filtrar por grupo">
+                    <input type="text" id="searchInput" placeholder="Buscar..." data-i18n-placeholder="placeholder_search">
+                    <select id="groupFilter" title="Filtrar por grupo">
                         <option value="all" data-i18n="all_groups">Todos</option>
                         <option value="Comercial">Comercial</option>
                         <option value="Suporte">Suporte</option>
@@ -1528,7 +1561,7 @@
                 </div>
 
                 <!-- Lista de Snippets -->
-                <div class="snippets-list" id="snippetsList" style="max-height: 240px; min-height: 180px; gap: 4px;">
+                <div class="snippets-list" id="snippetsList">
                     <!-- Dynamic snippets will be injected here by popup.js -->
                 </div>
             </div>
@@ -1540,23 +1573,23 @@
                     <div class="toggle-switch-mini active" id="toggleSwitch"></div>
                 </div>
 
-                <div class="slim-toggle-item" style="border-left: 1px solid var(--border-faint); padding-left: 12px;">
+                <div class="slim-toggle-item slim-divider">
                     <span data-i18n="advanced_formatting">Formatação Rica</span>
                     <div class="toggle-switch-mini active" id="formattingToggle"></div>
                 </div>
 
-                <span id="versionLabel" style="font-size: 11px; color: var(--text-muted); letter-spacing: 0.5px;">—</span>
+                <span id="versionLabel">—</span>
             </div>
         </div>
     </main>
 
     <!-- Hidden elements required by popup.js (modals, sheets, etc.) -->
     <div id="settingsSheet" style="display: none;"></div>
-    <div id="themeGalleryModal" class="theme-gallery-modal" style="display: none;">
+    <div id="themeGalleryModal" role="dialog" aria-modal="true" aria-labelledby="themeGalleryModalTitle" class="theme-gallery-modal" style="display: none;">
       <div class="theme-gallery-overlay"></div>
       <div class="theme-gallery-panel">
         <div class="theme-gallery-header">
-          <h2 data-i18n="theme_gallery">🎨 Galeria de Temas</h2>
+          <h2 id="themeGalleryModalTitle" data-i18n="theme_gallery">🎨 Galeria de Temas</h2>
           <button class="theme-gallery-close" id="closeThemeGallery">×</button>
         </div>
         <div class="theme-gallery-grid">
@@ -1602,11 +1635,11 @@
           </div>
           <div class="theme-card matrix-hacker-card" data-theme="matrix_hacker" id="matrixHackerThemeCard" style="display:none;">
             <div class="theme-preview matrix-hacker-preview"></div>
-            <div class="theme-info"><span class="theme-icon">💻</span><span class="theme-name">Matrix Hacker <span style="font-size:9px;background:rgba(0,255,65,0.15);border:1px solid rgba(0,255,65,0.4);color:#00ff41;border-radius:3px;padding:1px 5px;letter-spacing:1px;font-family:monospace;">LVL 7</span></span></div>
+            <div class="theme-info"><span class="theme-icon">💻</span><span class="theme-name">Matrix Hacker <span class="lvl-badge lvl-badge--matrix">LVL 7</span></span></div>
           </div>
           <div class="theme-card time-lord-card" data-theme="time_lord" id="timeLordThemeCard" style="display:none;">
             <div class="theme-preview time-lord-preview"></div>
-            <div class="theme-info"><span class="theme-icon">⏳</span><span class="theme-name">Portal Dourado <span style="font-size:9px;background:rgba(255,215,0,0.12);border:1px solid rgba(255,215,0,0.4);color:#FFD700;border-radius:3px;padding:1px 5px;letter-spacing:1px;font-family:monospace;">LVL 8</span></span></div>
+            <div class="theme-info"><span class="theme-icon">⏳</span><span class="theme-name">Portal Dourado <span class="lvl-badge lvl-badge--gold">LVL 8</span></span></div>
           </div>
           <div class="theme-card" data-theme="platinum">
             <div class="theme-preview platinum-preview"></div>

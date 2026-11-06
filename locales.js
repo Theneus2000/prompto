@@ -253,7 +253,8 @@ const translations = {
         "understood": "Entendi",
         "expand_dashboard": "Expandir para Dashboard",
         "s360_title": "Societário 360°",
-        "toggle_theme": "Alternar Tema"
+        "toggle_theme": "Alternar Tema",
+        "a11y_close": "Fechar"
     },
     "en-US": {
         "bang_placeholder": "adp or adp payroll report...",
@@ -509,7 +510,8 @@ const translations = {
         "understood": "Got it",
         "expand_dashboard": "Expand to Dashboard",
         "s360_title": "Corporate 360°",
-        "toggle_theme": "Toggle Theme"
+        "toggle_theme": "Toggle Theme",
+        "a11y_close": "Close"
     },
     "es-ES": {
         "bang_placeholder": "adp o adp informe de nómina...",
@@ -763,7 +765,8 @@ const translations = {
         "understood": "Entendido",
         "expand_dashboard": "Expandir al Panel",
         "s360_title": "Societario 360°",
-        "toggle_theme": "Cambiar Tema"
+        "toggle_theme": "Cambiar Tema",
+        "a11y_close": "Cerrar"
     },
     // German (Alemão)
     "de-DE": {
@@ -1016,7 +1019,8 @@ const translations = {
         "understood": "Verstanden",
         "expand_dashboard": "Zum Dashboard erweitern",
         "s360_title": "Gesellschaftsrecht 360°",
-        "toggle_theme": "Theme wechseln"
+        "toggle_theme": "Theme wechseln",
+        "a11y_close": "Schließen"
     },
     // Ukrainian (Ucraniano)
     "uk-UA": {
@@ -1269,7 +1273,8 @@ const translations = {
         "understood": "Зрозуміло",
         "expand_dashboard": "Розгорнути до панелі",
         "s360_title": "Корпоративний 360°",
-        "toggle_theme": "Переключити тему"
+        "toggle_theme": "Переключити тему",
+        "a11y_close": "Закрити"
     },
     // Portuguese (Portugal)
     "pt-PT": {
@@ -1498,6 +1503,7 @@ const translations = {
         "understood": "Compreendido",
         "expand_dashboard": "Expandir para Painel",
         "s360_title": "Societário 360°",
-        "toggle_theme": "Alternar Tema"
+        "toggle_theme": "Alternar Tema",
+        "a11y_close": "Fechar"
     }
 };

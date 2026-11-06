@@ -8,15 +8,7 @@
   <link rel="stylesheet" href="vendor/fonts.css">
   <link rel="stylesheet" href="vendor/fontawesome.min.css">
   <link rel="stylesheet" href="baseline.css">
-  <script>
-    // Apply theme class from storage BEFORE body renders to prevent FOUC
-    try {
-      chrome.storage.local.get(['theme'], function(d) {
-        var t = (d && d.theme) || 'dark';
-        document.documentElement.className = t + '-theme';
-      });
-    } catch(e) {}
-  </script>
+  <script src="theme-boot.js"></script>
   <link rel="stylesheet" href="dashboard-inline.css">
   <script src="locales.js" defer></script>
   <script src="shared.js" defer></script>
@@ -84,7 +76,7 @@
         <option value="uk-UA">🇺🇦</option>
         <option value="pt-PT">🇵🇹</option>
       </select>
-      <button id="themeToggle" class="nav-item" style="border:none; cursor:pointer; background:transparent;">🌙</button>
+      <button id="themeToggle" class="nav-item" title="Alternar Tema" data-i18n-title="toggle_theme" style="border:none; cursor:pointer; background:transparent;">🌙</button>
     </div>
   </nav>
 
@@ -264,11 +256,11 @@
   <!-- ========================================
          🎨 MODAL: GALERIA DE TEMAS (DASHBOARD)
          ======================================== -->
-  <div id="themeGalleryModal" class="theme-gallery-modal" style="display: none;">
+  <div id="themeGalleryModal" role="dialog" aria-modal="true" aria-labelledby="themeGalleryModalTitle" class="theme-gallery-modal" style="display: none;">
     <div class="theme-gallery-overlay"></div>
     <div class="theme-gallery-panel">
       <div class="theme-gallery-header">
-        <h2>🎨 Galeria de Temas</h2>
+        <h2 id="themeGalleryModalTitle">🎨 Galeria de Temas</h2>
         <button class="theme-gallery-close" id="closeThemeGallery">×</button>
       </div>
 
@@ -530,11 +522,11 @@
   <!-- ========================================
        📋 MODAL: SMART TEMPLATES
        ======================================== -->
-  <div id="smartTemplatesModal" class="smart-templates-modal" style="display: none;">
+  <div id="smartTemplatesModal" role="dialog" aria-modal="true" aria-labelledby="smartTemplatesModalTitle" class="smart-templates-modal" style="display: none;">
     <div class="smart-templates-overlay"></div>
     <div class="smart-templates-panel">
       <div class="smart-templates-header">
-        <h2>📋 Smart Templates</h2>
+        <h2 id="smartTemplatesModalTitle">📋 Smart Templates</h2>
         <button class="smart-templates-close" id="closeSmartTemplates">×</button>
       </div>
 
@@ -657,148 +649,13 @@
   </div>
 
   <!-- ========================================
-       🎨 MODAL: GALERIA DE TEMAS (DASHBOARD)
-       ======================================== -->
-  <div id="themeGalleryModal" class="theme-gallery-modal" style="display: none;">
-    <div class="theme-gallery-overlay"></div>
-    <div class="theme-gallery-panel">
-      <div class="theme-gallery-header">
-        <h2>🎨 Galeria de Temas</h2>
-        <button class="theme-gallery-close" id="closeThemeGallery">×</button>
-      </div>
-
-      <div class="theme-gallery-grid">
-        <!-- Midnight -->
-        <div class="theme-card" data-theme="dark">
-          <div class="theme-preview midnight-preview"></div>
-          <div class="theme-info">
-            <span class="theme-icon">🌙</span>
-            <span class="theme-name">Midnight</span>
-          </div>
-        </div>
-
-        <!-- Snow -->
-        <div class="theme-card" data-theme="light">
-          <div class="theme-preview snow-preview"></div>
-          <div class="theme-info">
-            <span class="theme-icon">☀️</span>
-            <span class="theme-name">Snow</span>
-          </div>
-        </div>
-
-        <!-- Lavender -->
-        <div class="theme-card" data-theme="lavender">
-          <div class="theme-preview lavender-preview"></div>
-          <div class="theme-info">
-            <span class="theme-icon">🪻</span>
-            <span class="theme-name">Lavender</span>
-          </div>
-        </div>
-
-        <!-- Sunset -->
-        <div class="theme-card" data-theme="sunset">
-          <div class="theme-preview sunset-preview"></div>
-          <div class="theme-info">
-            <span class="theme-icon">🌅</span>
-            <span class="theme-name">Sunset</span>
-          </div>
-        </div>
-
-        <!-- Emerald -->
-        <div class="theme-card" data-theme="emerald">
-          <div class="theme-preview emerald-preview"></div>
-          <div class="theme-info">
-            <span class="theme-icon">🌲</span>
-            <span class="theme-name">Emerald</span>
-          </div>
-        </div>
-
-        <!-- Cyber -->
-        <div class="theme-card" data-theme="cyber">
-          <div class="theme-preview cyber-preview"></div>
-          <div class="theme-info">
-            <span class="theme-icon">🤖</span>
-            <span class="theme-name">Cyber</span>
-          </div>
-        </div>
-
-        <!-- Rose -->
-        <div class="theme-card" data-theme="rose">
-          <div class="theme-preview rose-preview"></div>
-          <div class="theme-info">
-            <span class="theme-icon">🌹</span>
-            <span class="theme-name">Rose</span>
-          </div>
-        </div>
-
-        <!-- Synthwave -->
-        <div class="theme-card" data-theme="synthwave">
-          <div class="theme-preview synthwave-preview"></div>
-          <div class="theme-info">
-            <span class="theme-icon">👾</span>
-            <span class="theme-name">Synthwave</span>
-          </div>
-        </div>
-
-        <!-- Coffee -->
-        <div class="theme-card" data-theme="coffee">
-          <div class="theme-preview coffee-preview"></div>
-          <div class="theme-info">
-            <span class="theme-icon">☕</span>
-            <span class="theme-name">Coffee</span>
-          </div>
-        </div>
-
-        <!-- Terminal -->
-        <div class="theme-card" data-theme="terminal">
-          <div class="theme-preview terminal-preview"></div>
-          <div class="theme-info">
-            <span class="theme-icon">📟</span>
-            <span class="theme-name">Terminal</span>
-          </div>
-        </div>
-
-        <!-- Platinum -->
-        <div class="theme-card" data-theme="platinum">
-          <div class="theme-preview platinum-preview"></div>
-          <div class="theme-info">
-            <span class="theme-icon">💿</span>
-            <span class="theme-name">Platinum</span>
-          </div>
-        </div>
-
-        <!-- Glass -->
-        <div class="theme-card" data-theme="glass">
-          <div class="theme-preview glass-preview"></div>
-          <div class="theme-info">
-            <span class="theme-icon">🧊</span>
-            <span class="theme-name">Dark Glass</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- Configurações Adicionais -->
-      <div class="theme-gallery-footer">
-        <label class="theme-option">
-          <input type="checkbox" id="autoSwitchTheme">
-          <span>🌓 Auto-Switch Dia/Noite</span>
-        </label>
-        <button class="btn-close-gallery" id="closeThemeGalleryBtn">
-          <span>✓</span>
-          <span>Entendi</span>
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- ========================================
        😀 MODAL: SELETOR DE EMOJIS
        ======================================== -->
-  <div id="emojiPickerModal" class="emoji-picker-modal" style="display: none;">
+  <div id="emojiPickerModal" role="dialog" aria-modal="true" aria-labelledby="emojiPickerModalTitle" class="emoji-picker-modal" style="display: none;">
     <div class="emoji-picker-overlay" id="emojiPickerOverlay"></div>
     <div class="emoji-picker-panel">
       <div class="emoji-picker-header">
-        <h2>😀 Seletor de Emojis</h2>
+        <h2 id="emojiPickerModalTitle">😀 Seletor de Emojis</h2>
         <button class="emoji-picker-close" id="closeEmojiPicker">×</button>
       </div>
 
@@ -841,11 +698,11 @@
   <!-- ========================================
        😀 MODAL: GERENCIAR GRUPOS DE EMOJIS
        ======================================== -->
-  <div id="emojiGroupsModal" class="emoji-picker-modal" style="display: none;">
+  <div id="emojiGroupsModal" role="dialog" aria-modal="true" aria-labelledby="emojiGroupsModalTitle" class="emoji-picker-modal" style="display: none;">
     <div class="emoji-picker-overlay" id="emojiGroupsOverlay"></div>
     <div class="emoji-picker-panel" style="width: 500px; max-height: 600px;">
       <div class="emoji-picker-header">
-        <h2>📁 Grupos de Emojis</h2>
+        <h2 id="emojiGroupsModalTitle">📁 Grupos de Emojis</h2>
         <button class="emoji-picker-close" id="closeEmojiGroups">×</button>
       </div>
 

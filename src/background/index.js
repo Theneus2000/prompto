@@ -532,7 +532,8 @@ class BackgroundManager {
         const regimeKeys = [
             'regime_tributario', 'opcao_pelo_simples', 'opcao_pelo_mei',
             'data_opcao_pelo_simples', 'data_exclusao_do_simples',
-            'data_opcao_pelo_mei', 'data_exclusao_do_mei', 'porte'
+            'data_opcao_pelo_mei', 'data_exclusao_do_mei', 'porte',
+            'data_inicio_atividade'
         ];
         let data = null;
         for (const provider of this.cnpjProviders) {

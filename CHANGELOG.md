@@ -7,6 +7,23 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ---
 
+## [1.65] - 2026-11-06
+
+### ✨ Adicionado
+
+- **Data de abertura nas variáveis de CNPJ**: nova variável `{{cnpj.abertura:{{input:CNPJ?}}}}` (alias `cnpj.data_abertura`), que devolve a data de início de atividade em `DD/MM/AAAA`. A consulta completa `{{cnpj:...}}` ganhou a linha **Data de Abertura**. O valor vem de `data_inicio_atividade` (mesmo campo no OpenCNPJ, no Minha Receita e na BrasilAPI) e é formatado por `PromptoShared.cnpjAbertura()`. O merge de provedores do service worker também preenche esse campo quando o primeiro provedor não o traz. Vale para o content script, o popup e o dashboard, e a variável aparece nas sugestões e no `smart_variables.json`.
+
+### 🎨 UI/UX e acessibilidade
+
+- **Tema na abertura volta a funcionar no dashboard**: o `<script>` inline de theme-boot do `dashboard.html` e do `stamps.html`, bloqueado pela CSP `script-src 'self'`, foi trocado por `<script src="theme-boot.js">`. A versão no `welcome.html` foi para o novo `welcome.js` (incluído no `package-chrome-store.ps1` e no `check.ps1`).
+- **Galeria de Temas duplicada removida do dashboard**: havia dois `#themeGalleryModal` / `#closeThemeGallery`. A segunda cópia, antiga, tinha 12 dos 26 temas e nunca era usada.
+- **Botões só-ícone com nome acessível**: `PromptoShared.applyIconButtonLabels()` dá `aria-label` (a partir do `title` traduzido, ou "Fechar" para `×`) aos botões de emoji, símbolo ou ícone no popup e no dashboard, e roda de novo na troca de idioma. Nova chave `a11y_close` nos 6 idiomas; o `#themeToggle` do dashboard ganhou `title` traduzível e o sino do S360 ganhou `aria-label`.
+- **Modais acessíveis**: Galeria de Temas, Smart Templates, Seletor de Emojis e Grupos de Emojis ganharam `role="dialog"`, `aria-modal` e `aria-labelledby`. `PromptoShared.enhanceDialogs()` foca o modal ao abrir, prende o Tab dentro dele, fecha com Esc e devolve o foco a quem abriu. Observa só os próprios modais, nunca o documento.
+- **Popup sem estilos inline visuais**: 30 atributos `style` do `popup.html` viraram classes ou regras por ID no bloco `<style>`. Só ficaram os `display: none` alternados pelo JS e a largura da barra de XP. O título "⚡ NOVO PROMPTO" usava `color: #fff` fixo e agora usa `var(--text)`, legível nos temas claros.
+- Versão atualizada para 1.65
+
+---
+
 ## [1.64] - 2026-11-06
 
 ### 🔒 Segurança
@@ -533,4 +550,4 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ---
 
-*Última atualização: 06/11/2026 - v1.64*
+*Última atualização: 06/11/2026 - v1.65*

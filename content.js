@@ -1429,6 +1429,7 @@
             const telefone = d.ddd_telefone_1 ? `(${d.ddd_telefone_1.substring(0, 2)}) ${d.ddd_telefone_1.substring(2)}` : '';
             const email = d.email || '';
             const regime = PromptoShared.cnpjRegime(d);
+            const abertura = PromptoShared.cnpjAbertura(d);
             const enderecoCompleto = `${logradouro}, ${numero}${complemento} — ${bairro}, ${municipio}/${uf} — CEP: ${cep}`;
             switch (field) {
                 case 'razao': return razao;
@@ -1445,6 +1446,7 @@
                 case 'simples': case 'simples_nacional': return regime.simples;
                 case 'mei': case 'simei': return regime.mei;
                 case 'porte': return regime.porte;
+                case 'abertura': case 'data_abertura': return abertura;
                 case 'telefone': return telefone;
                 case 'email': return email;
                 case 'endereco': return enderecoCompleto;
@@ -1456,6 +1458,7 @@
                         `Endereço: ${enderecoCompleto}`,
                         cnae ? `CNAE: ${cnae}` : '',
                         situacao ? `Situação: ${situacao}` : '',
+                        abertura ? `Data de Abertura: ${abertura}` : '',
                         `Regime Tributário: ${regime.regime}`,
                         regime.porte ? `Porte: ${regime.porte}` : '',
                         telefone ? `Telefone: ${telefone}` : '',
@@ -1518,6 +1521,7 @@
                 const telefone = d.ddd_telefone_1 ? `(${d.ddd_telefone_1.substring(0, 2)}) ${d.ddd_telefone_1.substring(2)}` : '';
                 const email = d.email || '';
                 const regime = PromptoShared.cnpjRegime(d);
+                const abertura = PromptoShared.cnpjAbertura(d);
                 const enderecoCompleto = `${logradouro}, ${numero}${complemento} — ${bairro}, ${municipio}/${uf} — CEP: ${cep}`;
 
                 switch (field) {
@@ -1537,6 +1541,7 @@
                     case 'simples': case 'simples_nacional': return regime.simples;
                     case 'mei': case 'simei': return regime.mei;
                     case 'porte': return regime.porte;
+                    case 'abertura': case 'data_abertura': return abertura;
                     case 'telefone': return telefone;
                     case 'email': return email;
                     case 'endereco': return enderecoCompleto;
@@ -1549,6 +1554,7 @@
                             `Endereço: ${enderecoCompleto}`,
                             cnae ? `CNAE: ${cnae}` : '',
                             situacao ? `Situação: ${situacao}` : '',
+                            abertura ? `Data de Abertura: ${abertura}` : '',
                             `Regime Tributário: ${regime.regime}`,
                             regime.porte ? `Porte: ${regime.porte}` : '',
                             telefone ? `Telefone: ${telefone}` : '',

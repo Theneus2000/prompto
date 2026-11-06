@@ -463,6 +463,10 @@
             "desc": "🏢 CNPJ → Porte da empresa (ME, EPP, Demais)"
         },
         {
+            "var": "{{cnpj.abertura:{{input:CNPJ?}}}}",
+            "desc": "🏢 CNPJ → Data de abertura da empresa (DD/MM/AAAA)"
+        },
+        {
             "var": "{{cnpj.telefone:{{input:CNPJ?}}}}",
             "desc": "🏢 CNPJ → Telefone"
         },

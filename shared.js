@@ -357,6 +357,85 @@ const PromptoShared = {
     },
 
     /**
+     * Acessibilidade: dá nome acessível a botões só-ícone (emoji, ×, <i>/<svg>)
+     * que não têm aria-label. Usa o title; para "×" sem title, usa "Fechar".
+     * Chamado no fim de applyLanguage() do popup e do dashboard (re-roda na troca de idioma).
+     * @param {Object} dict - dicionário do idioma atual (translations[lang])
+     * @param {ParentNode} [root=document]
+     */
+    applyIconButtonLabels(dict, root) {
+        const scope = root || document;
+        const closeLabel = (dict && dict.a11y_close) || 'Fechar';
+        scope.querySelectorAll('button, [role="button"]').forEach((el) => {
+            if (el.hasAttribute('aria-labelledby')) return;
+            const auto = el.getAttribute('data-a11y-auto') === '1';
+            if (el.hasAttribute('aria-label') && !auto) return; // rótulo escrito à mão vence
+            const text = (el.textContent || '').trim();
+            // Texto curto sem letras = ícone/emoji/símbolo
+            if (text.length > 3 || /\p{L}{2,}/u.test(text)) return;
+            let label = (el.getAttribute('title') || '').trim();
+            if (!label && /^[×✕✖xX]$/.test(text)) label = closeLabel;
+            if (!label) return;
+            el.setAttribute('aria-label', label);
+            el.setAttribute('data-a11y-auto', '1');
+        });
+    },
+
+    /**
+     * Acessibilidade de modais [role="dialog"]: ao abrir, foca o primeiro controle;
+     * Tab/Shift+Tab ficam presos dentro; Esc aciona o botão de fechar (button[id^="close"]);
+     * ao fechar, devolve o foco a quem abriu. Observa só os próprios modais
+     * (atributos style/class), nunca o documento inteiro. Idempotente.
+     * @param {ParentNode} [root=document]
+     */
+    enhanceDialogs(root) {
+        const scope = root || document;
+        const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+        const isOpen = (el) => el.isConnected && getComputedStyle(el).display !== 'none' && getComputedStyle(el).visibility !== 'hidden';
+        const visibleFocusables = (el) => Array.from(el.querySelectorAll(FOCUSABLE)).filter((n) => n.offsetParent !== null || n === document.activeElement);
+
+        scope.querySelectorAll('[role="dialog"]').forEach((dlg) => {
+            if (dlg.__promptoA11y) return;
+            dlg.__promptoA11y = true;
+            let opener = null;
+            let wasOpen = isOpen(dlg);
+
+            const onOpen = () => {
+                opener = document.activeElement;
+                const items = visibleFocusables(dlg);
+                const target = items.find((n) => !n.matches('button[id^="close"]')) || items[0];
+                if (target) target.focus({ preventScroll: true });
+            };
+            const onClose = () => {
+                if (opener && opener.isConnected && typeof opener.focus === 'function') opener.focus({ preventScroll: true });
+                opener = null;
+            };
+
+            new MutationObserver(() => {
+                const open = isOpen(dlg);
+                if (open === wasOpen) return;
+                wasOpen = open;
+                open ? onOpen() : onClose();
+            }).observe(dlg, { attributes: true, attributeFilter: ['style', 'class'] });
+
+            dlg.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') {
+                    const closeBtn = dlg.querySelector('button[id^="close"]');
+                    if (closeBtn) { e.preventDefault(); e.stopPropagation(); closeBtn.click(); }
+                    return;
+                }
+                if (e.key !== 'Tab') return;
+                const items = visibleFocusables(dlg);
+                if (!items.length) return;
+                const first = items[0];
+                const last = items[items.length - 1];
+                if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+                else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+            });
+        });
+    },
+
+    /**
      * Escapa texto puro para interpolação segura em HTML.
      * (Antes se chamava sanitizeHTML, mas não sanitizava: só escapava.)
      * @param {string} text - Texto puro
@@ -548,6 +627,19 @@ const PromptoShared = {
                     : (simplesFlag === false ? 'Não optante do Simples Nacional' : 'Não informado')),
             porte: dados.porte || dados.porte_empresa || ''
         };
+    },
+
+    /**
+     * Data de abertura (início de atividade) do CNPJ em DD/MM/AAAA.
+     * OpenCNPJ, Minha Receita e BrasilAPI entregam `data_inicio_atividade`
+     * como "AAAA-MM-DD"; um valor em outro formato volta como veio.
+     * @param {Object} d - payload normalizado do CNPJ
+     * @returns {string} data formatada, ou '' se ausente
+     */
+    cnpjAbertura(d) {
+        const raw = String((d && (d.data_inicio_atividade || d.data_abertura)) || '').trim();
+        const m = raw.match(/^(\d{4})-(\d{2})-(\d{2})/);
+        return m ? `${m[3]}/${m[2]}/${m[1]}` : raw;
     },
 
     /**

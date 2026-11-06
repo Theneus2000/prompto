@@ -185,6 +185,7 @@ class PopupManager {
             { text: '{{cnpj.simples:{{input:CNPJ?}}}}', description: '🏢 CNPJ → Optante do Simples Nacional (Sim/Não)' },
             { text: '{{cnpj.mei:{{input:CNPJ?}}}}', description: '🏢 CNPJ → Optante do MEI (Sim/Não)' },
             { text: '{{cnpj.porte:{{input:CNPJ?}}}}', description: '🏢 CNPJ → Porte (ME, EPP, Demais)' },
+            { text: '{{cnpj.abertura:{{input:CNPJ?}}}}', description: '🏢 CNPJ → Data de abertura (DD/MM/AAAA)' },
             { text: '{{cep:{{input:CEP?}}}}', description: '📮 Consulta CEP — retorna endereço completo' },
             { text: '{{cep.logradouro:{{input:CEP?}}}}', description: '📮 CEP → Logradouro' },
             { text: '{{cep.bairro:{{input:CEP?}}}}', description: '📮 CEP → Bairro' },
@@ -248,6 +249,14 @@ class PopupManager {
                 el.setAttribute('title', dict[key]);
             }
         });
+
+        // Acessibilidade: nome acessível para botões só-ícone (usa o title já traduzido)
+        if (window.PromptoShared && PromptoShared.applyIconButtonLabels) {
+            PromptoShared.applyIconButtonLabels(dict);
+        }
+        if (window.PromptoShared && PromptoShared.enhanceDialogs) {
+            PromptoShared.enhanceDialogs(); // idempotente: só liga uma vez por modal
+        }
 
         // Update placeholders
         document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
@@ -4778,6 +4787,7 @@ if (!window._processSocialVars) {
             const telefone = d.ddd_telefone_1 ? `(${d.ddd_telefone_1.substring(0, 2)}) ${d.ddd_telefone_1.substring(2)}` : '';
             const email = d.email || '';
             const regime = PromptoShared.cnpjRegime(d);
+            const abertura = PromptoShared.cnpjAbertura(d);
             const enderecoCompleto = `${logradouro}, ${numero}${complemento} — ${bairro}, ${municipio}/${uf} — CEP: ${cep}`;
             switch (field) {
                 case 'razao': return razao;
@@ -4794,6 +4804,7 @@ if (!window._processSocialVars) {
                 case 'simples': case 'simples_nacional': return regime.simples;
                 case 'mei': case 'simei': return regime.mei;
                 case 'porte': return regime.porte;
+                case 'abertura': case 'data_abertura': return abertura;
                 case 'telefone': return telefone;
                 case 'email': return email;
                 case 'endereco': return enderecoCompleto;
@@ -4801,7 +4812,7 @@ if (!window._processSocialVars) {
                     return [`Razão Social: ${razao}`, fantasia && fantasia !== razao ? `Nome Fantasia: ${fantasia}` : '',
                     `CNPJ: ${cnpj.replace(/(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})/, '$1.$2.$3/$4-$5')}`,
                     `Endereço: ${enderecoCompleto}`, cnae ? `CNAE: ${cnae}` : '',
-                    situacao ? `Situação: ${situacao}` : '', `Regime Tributário: ${regime.regime}`,
+                    situacao ? `Situação: ${situacao}` : '', abertura ? `Data de Abertura: ${abertura}` : '', `Regime Tributário: ${regime.regime}`,
                     regime.porte ? `Porte: ${regime.porte}` : '', telefone ? `Telefone: ${telefone}` : '',
                     email ? `Email: ${email}` : ''].filter(Boolean).join('\n');
             }

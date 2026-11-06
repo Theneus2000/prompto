@@ -37,6 +37,7 @@ $includeFiles = @(
     "baseline.css",
     "theme-boot.js",
     "welcome.html",
+    "welcome.js",
     "smart_variables.json",
     "agilson_rules.json",
     
