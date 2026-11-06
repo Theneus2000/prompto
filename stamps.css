@@ -545,7 +545,8 @@
   grid-column: 1 / -1;
 }
 
-.stamp-form label {
+.stamp-form label,
+.stamp-form .stamp-campo-label {
   display: block;
   font-size: 11px;
   color: rgba(255, 255, 255, 0.35);
@@ -553,6 +554,11 @@
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.8px;
+}
+
+/* Rótulos que não são <label> (grupo de botões) precisam voltar ao padrão */
+.stamp-form .stamp-campo-label {
+  margin: 0 0 6px;
 }
 
 .stamp-form input {

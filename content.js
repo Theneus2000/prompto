@@ -45,12 +45,14 @@
             this.isExpanding = false;
             this.lastActiveElement = null; // Rastreia o campo de texto real
             this.welcomeShown = true; // Valor seguro por padrão
+            this.bangList = null; // cache de bangs {bang, nome, url} (null = não carregado)
 
             this.init();
         }
 
         async init() {
             await this.loadSnippets();
+            await this.loadBangs();
             this.setupEventListeners();
 
             if (this.debugMode) {
@@ -87,6 +89,19 @@
                 this.snippets = this.decompressAndAdaptSnippets(this.getDefaultSnippets());
                 this.translations = {};
                 this.currentTheme = 'dark';
+            }
+        }
+
+        // Bangs: atalhos !gatilho cadastrados na Central de Links (S360)
+        async loadBangs() {
+            try {
+                const data = await chrome.storage.local.get(['s360_links_v1']);
+                const links = (data.s360_links_v1 && data.s360_links_v1.links) || [];
+                this.bangList = links
+                    .filter(l => l && typeof l.bang === 'string' && l.bang)
+                    .map(l => ({ bang: l.bang, nome: l.nome, url: l.url }));
+            } catch (e) {
+                this.bangList = [];
             }
         }
 
@@ -192,6 +207,29 @@
                 }
             }, true);
 
+            // ✅ Ctrl+Space: barra de bangs (atalho principal).
+            //    - em window + captura e registrado no document_start: roda antes de
+            //      qualquer listener da página (o app do ADP engolia o atalho
+            //      quando ele estava em document);
+            //    - Ctrl+Alt+Space e Ctrl+Alt+. continuam aceitos como alternativa,
+            //      porque em teclado ABNT2 o Ctrl+Alt é o AltGr e o Chrome pode
+            //      marcar o evento como composição;
+            //    - em apps que usam Ctrl+Space nativamente (Google Sheets) a tecla
+            //      é devolvida à página — ver ctrlSpaceReservadoPelaPagina();
+            //    - sem guard de isComposing, pelo mesmo motivo do AltGr.
+            if (window.top === window) {
+                window.addEventListener('keydown', (e) => {
+                    if (e.shiftKey || e.metaKey || e.repeat) return;
+                    const comCtrl = e.ctrlKey && !e.altKey;
+                    const comCtrlAlt = e.ctrlKey && e.altKey;
+                    if (!comCtrl && !comCtrlAlt) return;
+                    if (e.code !== 'Space' && e.code !== 'Period' && e.key !== ' ') return;
+                    if (comCtrl && this.ctrlSpaceReservadoPelaPagina()) return;
+                    e.preventDefault();
+                    this.toggleBangBar();
+                }, true);
+            }
+
             chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
                 if (request.action === 'toggleExpander') {
                     this.isEnabled = request.enabled;
@@ -231,6 +269,10 @@
                     }, 500);
                 } else if (request.action === 'openCaptureModal') {
                     this.showQuickCreateModal(request.text);
+                } else if (request.action === 'toggleBangBar') {
+                    // Vem do comando do manifest (background) — funciona mesmo
+                    // quando a página engole o atalho.
+                    this.toggleBangBar();
                 }
             });
 
@@ -244,6 +286,9 @@
                     // Tema mudou, atualizar shadow DOM
                     this.currentTheme = changes.theme.newValue || 'dark';
                     this.applyThemeToShadow();
+                }
+                if (area === 'local' && changes.s360_links_v1) {
+                    this.loadBangs();
                 }
             });
 
@@ -304,6 +349,12 @@
 
         handleKeyDown(e) {
             if (!this.isEnabled || this.isExpanding) return;
+
+            // Ignora eventos que venham de dentro do nosso próprio Shadow DOM
+            // (ex.: digitar na barra de bangs não pode abrir o picker de promptos)
+            if (this.shadowRoot && e.composedPath && e.composedPath().includes(this.shadowRoot.host)) {
+                return;
+            }
 
             // Atalhos para o Picker aberto
             if (this.pickerElement && this.pickerElement.style.display !== 'none') {
@@ -422,6 +473,11 @@
             };
 
             const colors = themeColors[this.currentTheme] || themeColors['dark'];
+
+            // Modo claro/escuro no host: a marca (logo) da barra de bangs troca o
+            // tom do verde a partir disso — #00E6CC não contrasta em fundo claro.
+            const bgL = String(colors.bg || '').match(/oklch\(\s*([\d.]+)%/);
+            this.shadowRoot.host.setAttribute('data-theme-mode', (bgL && parseFloat(bgL[1]) >= 60) ? 'light' : 'dark');
 
             // Criar elemento style para sobrescrever variáveis CSS
             const themeStyle = document.createElement('style');
@@ -648,15 +704,17 @@
                 if (finalContent.includes('{{assuntoEmail}}') || finalContent.includes('{{subject}}')) {
                     const subject = this.getGmailSubject(targetElement);
                     const value = subject || 'Assunto não disponível';
-                    finalContent = finalContent.replace(/{{assuntoEmail}}/g, value);
-                    finalContent = finalContent.replace(/{{subject}}/g, value);
+                    const safeValue = this.escapeHtml(value);
+                    finalContent = finalContent.replace(/{{assuntoEmail}}/g, () => safeValue);
+                    finalContent = finalContent.replace(/{{subject}}/g, () => safeValue);
                     currentValues.assuntoEmail = value;
                 }
 
                 if (finalContent.includes('{{nomeDestinatario}}')) {
                     const recipientName = await this.getGmailRecipientName(targetElement);
                     const value = recipientName || 'Colega';
-                    finalContent = finalContent.replace(/{{nomeDestinatario}}/g, value);
+                    const safeValue = this.escapeHtml(value);
+                    finalContent = finalContent.replace(/{{nomeDestinatario}}/g, () => safeValue);
                     currentValues.nomeDestinatario = value;
                 }
 
@@ -665,8 +723,8 @@
                 // 1. Clipboard (Assíncrono)
                 if (finalContent.includes('{{clipboard}}')) {
                     try {
-                        const clipboardText = await navigator.clipboard.readText();
-                        finalContent = finalContent.replace(/{{clipboard}}/g, clipboardText || '');
+                        const clipboardText = this.escapeHtml(await navigator.clipboard.readText());
+                        finalContent = finalContent.replace(/{{clipboard}}/g, () => clipboardText);
                     } catch (err) {
                         console.warn('Prompto: Falha ao ler clipboard', err);
                         finalContent = finalContent.replace(/{{clipboard}}/g, ''); // Falha silenciosa
@@ -675,24 +733,24 @@
 
                 // 2. Contexto da Página
                 if (finalContent.includes('{{url}}') || finalContent.includes('{{pageURL}}')) {
-                    const url = window.location.href;
-                    finalContent = finalContent.replace(/{{url}}/g, url).replace(/{{pageURL}}/g, url);
+                    const url = this.escapeHtml(window.location.href);
+                    finalContent = finalContent.replace(/{{url}}/g, () => url).replace(/{{pageURL}}/g, () => url);
                 }
 
                 if (finalContent.includes('{{titulo}}') || finalContent.includes('{{pageTitle}}')) {
-                    const title = document.title;
-                    finalContent = finalContent.replace(/{{titulo}}/g, title).replace(/{{pageTitle}}/g, title);
+                    const title = this.escapeHtml(document.title);
+                    finalContent = finalContent.replace(/{{titulo}}/g, () => title).replace(/{{pageTitle}}/g, () => title);
                 }
 
                 if (finalContent.includes('{{domain}}') || finalContent.includes('{{pageDomain}}')) {
-                    const domain = window.location.hostname;
-                    finalContent = finalContent.replace(/{{domain}}/g, domain).replace(/{{pageDomain}}/g, domain);
+                    const domain = this.escapeHtml(window.location.hostname);
+                    finalContent = finalContent.replace(/{{domain}}/g, () => domain).replace(/{{pageDomain}}/g, () => domain);
                 }
 
                 // 2.1 Texto Selecionado
                 if (finalContent.includes('{{selectedText}}')) {
-                    const selected = window.getSelection().toString();
-                    finalContent = finalContent.replace(/{{selectedText}}/g, selected || '');
+                    const selected = this.escapeHtml(window.getSelection().toString());
+                    finalContent = finalContent.replace(/{{selectedText}}/g, () => selected);
                 }
 
                 // --- NOVAS VARIÁVEIS DE SISTEMA (Fim) ---
@@ -711,10 +769,12 @@
                                     .replace(/{{selectedText}}/g, window.getSelection().toString());
 
                                 const aiResult = await this.callGeminiAPI(processedPrompt);
-                                finalContent = finalContent.replace(match, aiResult || '(IA sem resposta)');
+                                const safeAi = aiResult ? this.escapeHtml(aiResult) : '(IA sem resposta)';
+                                finalContent = finalContent.replace(match, () => safeAi);
                             } catch (err) {
                                 console.error('Prompto Gemini Error:', err);
-                                finalContent = finalContent.replace(match, `[Erro IA: ${err.message}]`);
+                                const safeErr = `[Erro IA: ${this.escapeHtml(err.message)}]`;
+                                finalContent = finalContent.replace(match, () => safeErr);
                             }
                         }
                     }
@@ -774,7 +834,8 @@
                     // Capitalização por contexto: se houver texto antes, só a 1ª palavra fica minúscula (nome mantém maiúscula)
                     const applyTratamentoCase = (value, offset) => {
                         const before = finalContent.slice(0, offset);
-                        return before.trim().length === 0 ? value : value.replace(/^\w/, c => c.toLowerCase());
+                        const cased = before.trim().length === 0 ? value : value.replace(/^\w/, c => c.toLowerCase());
+                        return this.escapeHtml(cased);
                     };
                     finalContent = finalContent.replace(/{{tratamento}}/g, (match, offset) => applyTratamentoCase(tratamento, offset));
                     console.log('[Prompto] Substituindo {{tratamento:formal}}...');
@@ -952,7 +1013,8 @@
 
                         for (const key in variableValues) {
                             const target = `{{${key}}}`;
-                            const value = variableValues[key];
+                            // Valor digitado é texto: escapa para não virar HTML na inserção rica
+                            const value = this.escapeHtml(variableValues[key]);
                             // Uso de split/join para substituição global segura de strings literais
                             finalContent = finalContent.split(target).join(value);
                         }
@@ -1291,8 +1353,8 @@
                         }
                         if (!cnpjClean) { content = content.replace(match[0], '[CNPJ cancelado]'); continue; }
                         const d = cnpjCache[cnpjClean];
-                        const result = d ? this._extractCNPJField(d, field, cnpjClean) : '[CNPJ não encontrado]';
-                        content = content.replace(match[0], result);
+                        const result = d ? this.escapeHtml(this._extractCNPJField(d, field, cnpjClean)) : '[CNPJ não encontrado]';
+                        content = content.replace(match[0], () => result);
                     }
                 }
             }
@@ -1343,8 +1405,8 @@
                         }
                         if (!cepClean) { content = content.replace(match[0], '[CEP cancelado]'); continue; }
                         const d = cepCache[cepClean];
-                        const result = d ? this._extractCEPField(d, field, cepClean) : '[CEP não encontrado]';
-                        content = content.replace(match[0], result);
+                        const result = d ? this.escapeHtml(this._extractCEPField(d, field, cepClean)) : '[CEP não encontrado]';
+                        content = content.replace(match[0], () => result);
                     }
                 }
             }
@@ -1366,6 +1428,7 @@
             const situacao = d.descricao_situacao_cadastral || '';
             const telefone = d.ddd_telefone_1 ? `(${d.ddd_telefone_1.substring(0, 2)}) ${d.ddd_telefone_1.substring(2)}` : '';
             const email = d.email || '';
+            const regime = PromptoShared.cnpjRegime(d);
             const enderecoCompleto = `${logradouro}, ${numero}${complemento} — ${bairro}, ${municipio}/${uf} — CEP: ${cep}`;
             switch (field) {
                 case 'razao': return razao;
@@ -1378,6 +1441,10 @@
                 case 'cep': return cep;
                 case 'cnae': return cnae;
                 case 'situacao': return situacao;
+                case 'regime': case 'regime_tributario': return regime.regime;
+                case 'simples': case 'simples_nacional': return regime.simples;
+                case 'mei': case 'simei': return regime.mei;
+                case 'porte': return regime.porte;
                 case 'telefone': return telefone;
                 case 'email': return email;
                 case 'endereco': return enderecoCompleto;
@@ -1389,6 +1456,8 @@
                         `Endereço: ${enderecoCompleto}`,
                         cnae ? `CNAE: ${cnae}` : '',
                         situacao ? `Situação: ${situacao}` : '',
+                        `Regime Tributário: ${regime.regime}`,
+                        regime.porte ? `Porte: ${regime.porte}` : '',
                         telefone ? `Telefone: ${telefone}` : '',
                         email ? `Email: ${email}` : '',
                     ].filter(Boolean).join('\n');
@@ -1448,6 +1517,7 @@
                 const situacao = d.descricao_situacao_cadastral || '';
                 const telefone = d.ddd_telefone_1 ? `(${d.ddd_telefone_1.substring(0, 2)}) ${d.ddd_telefone_1.substring(2)}` : '';
                 const email = d.email || '';
+                const regime = PromptoShared.cnpjRegime(d);
                 const enderecoCompleto = `${logradouro}, ${numero}${complemento} — ${bairro}, ${municipio}/${uf} — CEP: ${cep}`;
 
                 switch (field) {
@@ -1463,6 +1533,10 @@
                     case 'cep': return cep;
                     case 'cnae': return cnae;
                     case 'situacao': return situacao;
+                    case 'regime': case 'regime_tributario': return regime.regime;
+                    case 'simples': case 'simples_nacional': return regime.simples;
+                    case 'mei': case 'simei': return regime.mei;
+                    case 'porte': return regime.porte;
                     case 'telefone': return telefone;
                     case 'email': return email;
                     case 'endereco': return enderecoCompleto;
@@ -1475,6 +1549,8 @@
                             `Endereço: ${enderecoCompleto}`,
                             cnae ? `CNAE: ${cnae}` : '',
                             situacao ? `Situação: ${situacao}` : '',
+                            `Regime Tributário: ${regime.regime}`,
+                            regime.porte ? `Porte: ${regime.porte}` : '',
                             telefone ? `Telefone: ${telefone}` : '',
                             email ? `Email: ${email}` : '',
                         ].filter(Boolean).join('\n');
@@ -2324,8 +2400,8 @@
             // Substitui os campos pelos valores
             let result = content;
             formFields.forEach(field => {
-                const value = formValues[field.name] || '';
-                result = result.replace(field.fullMatch, value);
+                const value = this.escapeHtml(formValues[field.name] || '');
+                result = result.replace(field.fullMatch, () => value);
             });
 
             return result;
@@ -2701,12 +2777,14 @@
                 throw new Error('API Key não configurada');
             }
 
-            const url = `https://generativelanguage.googleapis.com/v1beta/models/${this.geminiModel}:generateContent?key=${this.geminiApiKey}`;
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/${this.geminiModel}:generateContent`;
 
             const response = await fetch(url, {
                 method: 'POST',
+                // Chave no header (não na URL): não vaza em logs, histórico nem Referer
                 headers: {
-                    'Content-Type': 'application/json'
+                    'Content-Type': 'application/json',
+                    'x-goog-api-key': this.geminiApiKey
                 },
                 body: JSON.stringify({
                     contents: [{
@@ -2735,11 +2813,31 @@
             const container = document.createElement('div');
             container.id = 'prompto-shadow-host';
             document.body.appendChild(container);
+            // O host não deve interferir no layout da página (mesmo tratamento
+            // que showPicker aplica antes de posicionar o picker).
+            container.style.position = 'absolute';
+            container.style.top = '0';
+            container.style.left = '0';
+            container.style.width = '0';
+            container.style.height = '0';
+            container.style.zIndex = '2147483647';
             this.shadowRoot = container.attachShadow({ mode: 'open' });
+
+            // Fontes self-hosted: o Shadow DOM não herda o CSS do documento, então
+            // a @font-face precisa ser injetada aqui dentro. É o substituto local
+            // do @import do Google Fonts (que era recurso remoto).
+            try {
+                const fontLink = document.createElement('link');
+                fontLink.rel = 'stylesheet';
+                fontLink.href = chrome.runtime.getURL('vendor/fonts.css');
+                this.shadowRoot.appendChild(fontLink);
+            } catch (e) { /* sem extensão disponível: cai no fallback do sistema */ }
 
             const style = document.createElement('style');
             style.textContent = `
-                @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@500;700&display=swap');
+                /* Fontes self-hosted (vendor/) — sem CDN. Um @import para o
+                   Google Fonts aqui é recurso remoto: quebra o modo offline e é
+                   motivo de rejeição na Chrome Web Store. */
 
                 :host {
                     --primary: #00E6CC;
@@ -2751,7 +2849,7 @@
                     --border: rgba(255,255,255,0.1);
                     --glass: blur(16px) saturate(180%);
                     --shadow-lg: 0 20px 50px -12px rgba(0,0,0,0.5);
-                    --font-main: 'Inter', sans-serif;
+                    --font-main: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
                     --font-display: 'Outfit', sans-serif;
                     all: initial;
                 }
@@ -3354,6 +3452,391 @@
             }
         }
 
+        // ==================== BANGS (Ctrl+Space) ====================
+        // Apps onde Ctrl+Space é atalho nativo: não sequestrar a tecla.
+        // Google Sheets: Ctrl+Space seleciona a coluna inteira.
+        // (Para outros apps com o mesmo atalho, ex. Excel na web, basta somar
+        //  a condição aqui.)
+        ctrlSpaceReservadoPelaPagina() {
+            try {
+                return location.hostname === 'docs.google.com' &&
+                    location.pathname.indexOf('/spreadsheets') === 0;
+            } catch (e) {
+                return false;
+            }
+        }
+
+        toggleBangBar() {
+            // Duas vias chegam aqui (comando do manifest + listener da página):
+            // o debounce curto evita abrir e fechar no mesmo toque.
+            const now = Date.now();
+            if (now - (this._lastBangToggle || 0) < 120) return;
+            this._lastBangToggle = now;
+
+            this.ensureShadowRoot();
+            if (!this.shadowRoot) return;
+            const existing = this.shadowRoot.getElementById('prompto-bang-bar');
+            if (existing) { existing.remove(); return; }
+            this.showBangBar();
+        }
+
+        async showBangBar() {
+            this.ensureShadowRoot();
+            if (!this.shadowRoot) return;
+            this.applyThemeToShadow(); // tokens do tema ativo (o host pode ter acabado de nascer)
+            if (!this.bangList) await this.loadBangs();
+            const bangs = this.bangList || [];
+            const T = (k, fb) => this.t(k) || fb;
+            const rotulo = T('bang_dialog_label', 'Atalhos rápidos');
+
+            const bar = document.createElement('div');
+            bar.id = 'prompto-bang-bar';
+            bar.setAttribute('role', 'dialog');
+            bar.setAttribute('aria-modal', 'true');
+            bar.setAttribute('aria-label', rotulo);
+            bar.innerHTML = `
+                <style>
+                    #prompto-bang-bar {
+                        position: fixed; inset: 0; z-index: 2147483647;
+                        display: flex; justify-content: center; align-items: flex-start;
+                        padding: 12vh 16px 16px;
+                        background: rgba(5, 5, 10, 0.45);
+                        -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
+                        animation: bangFade 0.16s ease-out;
+                    }
+                    #prompto-bang-bar .bang-panel {
+                        width: min(560px, 100%);
+                        display: flex; flex-direction: column;
+                        background: var(--surface, rgba(22, 22, 28, 0.85));
+                        -webkit-backdrop-filter: var(--glass, blur(16px) saturate(180%));
+                        backdrop-filter: var(--glass, blur(16px) saturate(180%));
+                        border: 1px solid var(--border, rgba(255,255,255,0.1));
+                        border-radius: 16px;
+                        box-shadow: var(--shadow-lg, 0 20px 50px -12px rgba(0,0,0,0.5));
+                        color: var(--text, #F7FAFC);
+                        overflow: hidden;
+                        animation: bangRise 0.18s cubic-bezier(0.25, 1, 0.5, 1);
+                    }
+                    @keyframes bangFade { from { opacity: 0; } to { opacity: 1; } }
+                    @keyframes bangRise {
+                        from { opacity: 0; transform: translateY(-8px) scale(0.99); }
+                        to { opacity: 1; transform: none; }
+                    }
+
+                    #prompto-bang-bar .bang-brand {
+                        display: flex; align-items: center; gap: 9px;
+                        padding: 9px 14px;
+                        background: rgba(127,127,127,0.06);
+                        background: color-mix(in srgb, var(--primary, #00E6CC) 9%, transparent);
+                        border-bottom: 1px solid var(--border, rgba(255,255,255,0.1));
+                    }
+                    #prompto-bang-bar .bang-mark {
+                        flex: 0 0 auto; width: 18px; height: 19.5px;
+                        color: #00E6CC;
+                    }
+                    :host([data-theme-mode="light"]) #prompto-bang-bar .bang-mark { color: #00A38F; }
+                    #prompto-bang-bar .bang-wordmark {
+                        font-family: var(--font-display, inherit);
+                        font-size: 13px; font-weight: 700; letter-spacing: 0.2px;
+                        color: var(--text, #F7FAFC);
+                    }
+                    #prompto-bang-bar .bang-tagline {
+                        margin-left: auto; min-width: 0;
+                        font-family: var(--font-display, inherit);
+                        font-size: 10px; font-weight: 700; letter-spacing: 1.1px; text-transform: uppercase;
+                        color: var(--text-muted, #94A3B8);
+                        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+                    }
+
+                    #prompto-bang-bar .bang-search {
+                        display: flex; align-items: center; gap: 10px;
+                        min-height: 52px; padding: 14px 16px;
+                        border-bottom: 1px solid var(--border, rgba(255,255,255,0.1));
+                    }
+                    #prompto-bang-bar .bang-search svg { flex: 0 0 auto; opacity: 0.45; }
+                    #prompto-bang-bar .bang-input {
+                        flex: 1 1 auto; min-width: 0;
+                        border: 0; outline: 0; background: transparent;
+                        color: var(--text, #F7FAFC);
+                        font-family: var(--font-main, inherit);
+                        font-size: 15px; line-height: 1.4;
+                    }
+                    #prompto-bang-bar .bang-input::placeholder { color: var(--text-muted, #94A3B8); opacity: 1; }
+                    #prompto-bang-bar .bang-input:focus-visible {
+                        outline: 2px solid var(--primary, #6c5ce7);
+                        outline-color: color-mix(in srgb, var(--primary, #6c5ce7) 70%, transparent);
+                        outline-offset: 2px;
+                        border-radius: 6px;
+                    }
+                    #prompto-bang-bar .bang-kbd {
+                        flex: 0 0 auto;
+                        font-family: var(--font-display, inherit);
+                        font-size: 10px; font-weight: 700; letter-spacing: 0.8px; text-transform: uppercase;
+                        color: var(--text-muted, #94A3B8);
+                        border: 1px solid var(--border, rgba(255,255,255,0.1));
+                        border-radius: 5px; padding: 3px 6px;
+                    }
+
+                    #prompto-bang-bar .bang-list {
+                        max-height: min(46vh, 420px); overflow-y: auto;
+                        overscroll-behavior: contain;
+                        padding: 6px;
+                    }
+                    #prompto-bang-bar .bang-list::-webkit-scrollbar { width: 6px; }
+                    #prompto-bang-bar .bang-list::-webkit-scrollbar-thumb {
+                        background: rgba(127,127,127,0.35); border-radius: 99px;
+                    }
+
+                    #prompto-bang-bar .bang-item {
+                        display: flex; align-items: center; gap: 12px;
+                        min-height: 44px; padding: 8px 12px;
+                        border-radius: 10px; cursor: pointer;
+                        border: 1px solid transparent;
+                        transition: background-color 0.12s ease, border-color 0.12s ease;
+                    }
+                    #prompto-bang-bar .bang-item.ativo {
+                        background: rgba(127,127,127,0.12);
+                        background: color-mix(in srgb, var(--primary, #6c5ce7) 14%, transparent);
+                        border-color: rgba(127,127,127,0.22);
+                        border-color: color-mix(in srgb, var(--primary, #6c5ce7) 34%, transparent);
+                    }
+                    #prompto-bang-bar .bang-trigger {
+                        flex: 0 0 auto;
+                        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+                        font-size: 13px; font-weight: 600; letter-spacing: 0.2px;
+                        color: var(--primary, #6c5ce7);
+                    }
+                    #prompto-bang-bar .bang-item.ativo .bang-trigger { color: var(--text, #F7FAFC); }
+                    #prompto-bang-bar .bang-nome {
+                        margin-left: auto; min-width: 0; max-width: 62%;
+                        font-size: 11.5px; font-weight: 500; letter-spacing: 0.2px;
+                        color: var(--text-muted, #94A3B8);
+                        background: rgba(127,127,127,0.10);
+                        background: color-mix(in srgb, var(--text, #F7FAFC) 6%, transparent);
+                        border: 1px solid rgba(127,127,127,0.18);
+                        border-color: color-mix(in srgb, var(--text, #F7FAFC) 12%, transparent);
+                        border-radius: 999px; padding: 3px 10px;
+                        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+                    }
+                    #prompto-bang-bar .bang-item.ativo .bang-nome { color: var(--text, #F7FAFC); }
+
+                    #prompto-bang-bar .bang-vazio {
+                        padding: 26px 16px; text-align: center;
+                        color: var(--text-muted, #94A3B8);
+                        font-size: 13px; line-height: 1.6;
+                    }
+                    #prompto-bang-bar .bang-vazio strong {
+                        display: block; margin-bottom: 4px;
+                        color: var(--text, #F7FAFC); font-weight: 600;
+                    }
+
+                    #prompto-bang-bar .bang-foot {
+                        display: flex; align-items: center; justify-content: space-between; gap: 12px;
+                        padding: 9px 14px;
+                        border-top: 1px solid var(--border, rgba(255,255,255,0.1));
+                        font-size: 11px; color: var(--text-muted, #94A3B8);
+                    }
+                    #prompto-bang-bar .bang-foot kbd {
+                        font-family: var(--font-main, inherit); font-size: 10.5px;
+                        border: 1px solid var(--border, rgba(255,255,255,0.1));
+                        border-radius: 4px; padding: 1px 5px; margin: 0 2px;
+                    }
+
+                    @media (prefers-reduced-motion: reduce) {
+                        #prompto-bang-bar, #prompto-bang-bar .bang-panel { animation: none !important; }
+                        #prompto-bang-bar .bang-item { transition: none !important; }
+                    }
+                </style>
+                <div class="bang-panel">
+                    <div class="bang-brand">
+                        <svg class="bang-mark" viewBox="0 0 24 26" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M7.5 7h9A5.5 5.5 0 0 1 22 12.5v3A5.5 5.5 0 0 1 16.5 21H12l-4.5 3.5V21A5.5 5.5 0 0 1 2 15.5v-3A5.5 5.5 0 0 1 7.5 7Z"></path>
+                            <path d="M8.5 15l5-5.5"></path>
+                            <path d="M11 1.8v2"></path>
+                        </svg>
+                        <span class="bang-wordmark">Prompto</span>
+                        <span class="bang-tagline"></span>
+                    </div>
+                    <div class="bang-search">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+                        <input class="bang-input" type="text" role="combobox" aria-expanded="true" aria-autocomplete="list" aria-controls="prompto-bang-listbox" spellcheck="false" autocomplete="off" />
+                        <span class="bang-kbd">Esc</span>
+                    </div>
+                    <div class="bang-list" id="prompto-bang-listbox" role="listbox"></div>
+                    <div class="bang-foot">
+                        <span><kbd>&uarr;</kbd><kbd>&darr;</kbd> <kbd>Enter</kbd></span>
+                        <span class="bang-count"></span>
+                    </div>
+                </div>
+            `;
+            this.shadowRoot.appendChild(bar);
+
+            const input = bar.querySelector('.bang-input');
+            const list = bar.querySelector('.bang-list');
+            const count = bar.querySelector('.bang-count');
+            bar.querySelector('.bang-tagline').textContent = T('bang_brand_tagline', 'Bang! do Prompto');
+            input.placeholder = T('bang_placeholder', 'adp ou adp folha de ponto...');
+            input.setAttribute('aria-label', rotulo);
+            list.setAttribute('aria-label', rotulo);
+
+            let sel = 0;
+            let selMoved = false;
+
+            // Parse: o "!" é opcional — "eso" e "!eso" valem o mesmo
+            const parse = (text) => {
+                const s = text.trim().replace(/^!+/, '');
+                const sp = s.search(/\s/);
+                if (sp === -1) return { trigger: s.toLowerCase(), query: '' };
+                return { trigger: s.slice(0, sp).toLowerCase(), query: s.slice(sp + 1).trim() };
+            };
+
+            // Acessibilidade: o foco fica no input (padrão combobox) e a linha
+            // destacada é anunciada via aria-activedescendant.
+            const marcarAtivo = (rolar) => {
+                const itens = list.querySelectorAll('.bang-item');
+                itens.forEach((el, i) => {
+                    const ativo = i === sel;
+                    el.classList.toggle('ativo', ativo);
+                    el.setAttribute('aria-selected', ativo ? 'true' : 'false');
+                    if (ativo) {
+                        input.setAttribute('aria-activedescendant', el.id);
+                        if (rolar) el.scrollIntoView({ block: 'nearest' });
+                    }
+                });
+            };
+
+            const showMsg = (titulo, dica) => {
+                list.innerHTML = '';
+                const d = document.createElement('div');
+                d.className = 'bang-vazio';
+                if (titulo) {
+                    const s = document.createElement('strong');
+                    s.textContent = titulo;
+                    d.appendChild(s);
+                }
+                if (dica) d.appendChild(document.createTextNode(dica));
+                list.appendChild(d);
+                count.textContent = '';
+                input.removeAttribute('aria-activedescendant');
+            };
+
+            const currentFiltered = () => {
+                const p = parse(input.value);
+                const trigger = p ? p.trigger : '';
+                if (!trigger) return bangs.slice();
+                // Casa em qualquer posição do gatilho: "cons" acha "agente_consignado"
+                const comeca = bangs.filter(b => b.bang.indexOf(trigger) === 0);
+                const contem = bangs.filter(b => b.bang.indexOf(trigger) > 0);
+                return comeca.concat(contem);
+            };
+
+            const render = () => {
+                if (!bangs.length) {
+                    showMsg(T('bang_no_bangs', 'Nenhum bang cadastrado. Crie um na Central de Links (S360).'), '');
+                    return;
+                }
+                const filtrados = currentFiltered();
+                if (!filtrados.length) {
+                    showMsg(T('bang_not_found', 'Bang não encontrado'),
+                        T('bang_hint_try', 'Tente outro gatilho ou crie um na Central de Links (S360).'));
+                    count.textContent = '0/' + bangs.length;
+                    return;
+                }
+                if (sel >= filtrados.length) sel = filtrados.length - 1;
+                if (sel < 0) sel = 0;
+                list.innerHTML = '';
+                filtrados.forEach((b, i) => {
+                    const item = document.createElement('div');
+                    item.className = 'bang-item';
+                    item.id = 'prompto-bang-opt-' + i;
+                    item.setAttribute('role', 'option');
+                    item.setAttribute('aria-selected', 'false');
+                    const strong = document.createElement('b');
+                    strong.className = 'bang-trigger';
+                    strong.textContent = b.bang;
+                    const nome = document.createElement('span');
+                    nome.className = 'bang-nome';
+                    nome.textContent = b.nome || '';
+                    nome.title = b.nome || '';
+                    item.appendChild(strong);
+                    item.appendChild(nome);
+                    item.addEventListener('click', () => { sel = i; selMoved = true; openSelected(); });
+                    item.addEventListener('mouseenter', () => {
+                        if (sel === i) return;
+                        sel = i;
+                        selMoved = true;
+                        marcarAtivo(false);
+                    });
+                    list.appendChild(item);
+                });
+                count.textContent = filtrados.length + '/' + bangs.length;
+                marcarAtivo(true);
+            };
+
+            const abrirEntry = (entry, query) => {
+                let url = entry.url;
+                if (url.indexOf('%s') !== -1) {
+                    url = url.split('%s').join(encodeURIComponent(query || ''));
+                }
+                chrome.runtime.sendMessage({ action: 'openUrl', url }, (resp) => {
+                    if (chrome.runtime.lastError || !resp || resp.error) {
+                        showMsg(T('bang_open_error', 'Não foi possível abrir o bang') +
+                            (resp && resp.error ? ': ' + resp.error : ''));
+                        return;
+                    }
+                    bar.remove();
+                });
+            };
+
+            const openSelected = () => {
+                const p = parse(input.value);
+                const filtrados = currentFiltered();
+                // Sem nada digitado: abre o item destacado (comportamento de palette)
+                if (!p.trigger) {
+                    if (filtrados[sel]) { abrirEntry(filtrados[sel], ''); return; }
+                    showMsg(T('bang_not_found', 'Bang não encontrado'));
+                    return;
+                }
+                const exact = bangs.find(b => b.bang === p.trigger);
+                const entry = (exact && !selMoved) ? exact : filtrados[sel];
+                if (!entry) { showMsg(T('bang_not_found', 'Bang não encontrado')); return; }
+                abrirEntry(entry, p.query);
+            };
+
+            input.addEventListener('input', () => { sel = 0; selMoved = false; render(); });
+
+            input.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') { e.preventDefault(); bar.remove(); return; }
+                const filtrados = currentFiltered();
+                if (e.key === 'ArrowDown') {
+                    e.preventDefault();
+                    if (filtrados.length) { sel = Math.min(sel + 1, filtrados.length - 1); selMoved = true; marcarAtivo(true); }
+                } else if (e.key === 'ArrowUp') {
+                    e.preventDefault();
+                    if (filtrados.length) { sel = Math.max(sel - 1, 0); selMoved = true; marcarAtivo(true); }
+                } else if (e.key === 'Home') {
+                    e.preventDefault();
+                    if (filtrados.length) { sel = 0; selMoved = true; marcarAtivo(true); }
+                } else if (e.key === 'End') {
+                    e.preventDefault();
+                    if (filtrados.length) { sel = filtrados.length - 1; selMoved = true; marcarAtivo(true); }
+                } else if (e.key === 'Tab') {
+                    // Diálogo modal: o input é o único controle, o foco não escapa
+                    e.preventDefault();
+                } else if (e.key === 'Enter') {
+                    e.preventDefault();
+                    openSelected();
+                }
+            });
+
+            bar.addEventListener('mousedown', (e) => {
+                if (e.target === bar) bar.remove();
+            });
+
+            render();
+            input.focus();
+        }
+
         showPicker(target) {
             this.ensureShadowRoot();
 
@@ -3934,6 +4417,17 @@
             html = html.replace(/(?<!<br>)\n(?!<br>)/g, '<br>');
 
             return html;
+        }
+
+        // Escapa texto puro (valores de API, clipboard, título, campos digitados)
+        // antes de interpolá-lo num conteúdo que será inserido como HTML.
+        escapeHtml(value) {
+            return String(value == null ? '' : value)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
         }
 
         sanitizeHtml(html) {
@@ -5227,7 +5721,7 @@
                 </div>
 
                 <h2 style="
-                    font-family: 'Outfit', sans-serif;
+                    font-family: var(--font-display);
                     font-size: 14px;
                     letter-spacing: 4px;
                     text-transform: uppercase;
@@ -5245,7 +5739,7 @@
                 </div>
 
                     <div style="
-                        font-family: 'Outfit', sans-serif;
+                        font-family: var(--font-display);
                         font-size: 32px;
                         font-weight: 900;
                         margin-bottom: 20px;
@@ -5274,7 +5768,7 @@
                         border-radius: 16px;
                         color: white;
                         font-weight: 800;
-                        font-family: 'Outfit', sans-serif;
+                        font-family: var(--font-display);
                         font-size: 16px;
                         cursor: pointer;
                         transition: all 0.3s ease;
@@ -5465,8 +5959,9 @@
 
     // Clean up the interval when the page is being unloaded to avoid
     // leaked timers in the background tab pool.
+    // (Só pagehide: o Chrome bloqueia 'unload' por Permissions-Policy em vários
+    // sites — ex.: expert.hcm.adp.com — e pagehide cobre bfcache também.)
     window.addEventListener('pagehide', () => clearInterval(urlCheckInterval));
-    window.addEventListener('unload', () => clearInterval(urlCheckInterval));
 
 })();
 

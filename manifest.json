@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "__MSG_extensionName__",
-  "version": "1.49",
+  "version": "1.64",
   "description": "__MSG_extensionDescription__",
   "default_locale": "pt_BR",
   "permissions": [
@@ -10,7 +10,9 @@
     "scripting",
     "clipboardRead",
     "contextMenus",
-    "alarms"
+    "alarms",
+    "downloads",
+    "offscreen"
   ],
   "host_permissions": [
     "http://*/*",
@@ -43,6 +45,9 @@
   "background": {
     "service_worker": "src/background/index.js"
   },
+  "omnibox": {
+    "keyword": "!"
+  },
   "commands": {
     "open-dashboard": {
       "suggested_key": {
@@ -50,6 +55,9 @@
         "mac": "Command+Shift+Space"
       },
       "description": "Abrir Dashboard do Prompto"
+    },
+    "open-bang-bar": {
+      "description": "Abrir a barra de bangs do Prompto (defina o atalho em chrome://extensions/shortcuts)"
     }
   },
   "web_accessible_resources": [
@@ -66,7 +74,11 @@
         "src/s360/tools/carimbos/*.js",
         "src/s360/tools/mesclador/*.js",
         "src/s360/tools/links/*.js",
+        "src/s360/tools/backup/*.js",
         "vendor/pdf-lib.min.js",
+        "vendor/fonts.css",
+        "vendor/fonts/*",
+        "vendor/webfonts/*",
         "stamps.html",
         "stamps.css",
         "s360.html",

@@ -18,7 +18,7 @@
     { id: 'seed-drive', nome: 'Google Drive', url: 'https://drive.google.com/', emoji: '\u{1F4C1}', categoria: 'Ferramentas' }
   ];
 
-  var state = { links: [], busca: '', storageOk: true, editId: null, pendingDeleteId: null };
+  var state = { links: [], categoriasOrdem: [], busca: '', storageOk: true, editId: null, pendingDeleteId: null };
   var refs = {};
 
   // ---------- utils ----------
@@ -52,7 +52,7 @@
         url: item.url.trim(),
         emoji: typeof item.emoji === 'string' && item.emoji.trim() ? item.emoji.trim() : '\u{1F517}',
         categoria: typeof item.categoria === 'string' && item.categoria.trim() ? item.categoria.trim() : 'Sem categoria',
-        bang: typeof item.bang === 'string' && /^[a-z0-9-]{1,20}$/.test(item.bang.trim())
+        bang: typeof item.bang === 'string' && /^[a-z0-9._-]{1,20}$/.test(item.bang.trim())
           ? item.bang.trim().toLowerCase() : ''
       });
     });
@@ -63,27 +63,67 @@
     try { return new URL(url).hostname || url; } catch (e) { return url; }
   }
 
+  // ---------- ordem das categorias ----------
+  // Ordem personalizada persistida em categoriasOrdem; categorias ainda não
+  // listadas entram depois, em ordem alfabética.
+  function ordenarCategorias(cats) {
+    var pos = Object.create(null);
+    state.categoriasOrdem.forEach(function(c, i) { pos[c] = i; });
+    return cats.slice().sort(function(a, b) {
+      var pa = pos[a] === undefined ? Infinity : pos[a];
+      var pb = pos[b] === undefined ? Infinity : pos[b];
+      if (pa !== pb) return pa - pb;
+      return a.localeCompare(b, 'pt-BR');
+    });
+  }
+
+  function categoriasOrdenadas() {
+    var set = Object.create(null);
+    state.links.forEach(function(l) { set[l.categoria] = true; });
+    return ordenarCategorias(Object.keys(set));
+  }
+
+  function moverCategoria(cat, dir) {
+    if (!cat || (dir !== 1 && dir !== -1)) return;
+    var cats = categoriasOrdenadas();
+    var i = cats.indexOf(cat);
+    if (i === -1) return;
+    var j = i + dir;
+    if (j < 0 || j >= cats.length) return;
+    var tmp = cats[i]; cats[i] = cats[j]; cats[j] = tmp;
+    state.categoriasOrdem = cats;
+    saveLinks();
+    renderGrid();
+    showToast('Categoria reordenada');
+  }
+
   // ---------- storage ----------
   async function loadLinks() {
     try {
       var data = await chrome.storage.local.get([STORAGE_KEY]);
       if (!data[STORAGE_KEY]) {
-        var seed = { links: cloneSeed() };
+        var seed = { links: cloneSeed(), categoriasOrdem: [] };
         await chrome.storage.local.set({ [STORAGE_KEY]: seed });
-        return seed.links;
+        return { links: seed.links, ordem: [] };
       }
-      return sanitizeLinks(data[STORAGE_KEY].links);
+      var stored = data[STORAGE_KEY];
+      var ordem = Array.isArray(stored.categoriasOrdem)
+        ? stored.categoriasOrdem.filter(function(c) { return typeof c === 'string' && c; })
+        : [];
+      return { links: sanitizeLinks(stored.links), ordem: ordem };
     } catch (e) {
       console.error('[S360 Links] Falha ao ler storage:', e);
       state.storageOk = false;
-      return cloneSeed();
+      return { links: cloneSeed(), ordem: [] };
     }
   }
 
   async function saveLinks() {
     if (!state.storageOk) { showToast('Alterações não puderam ser salvas'); return; }
     try {
-      await chrome.storage.local.set({ [STORAGE_KEY]: { links: state.links } });
+      await chrome.storage.local.set({
+        [STORAGE_KEY]: { links: state.links, categoriasOrdem: state.categoriasOrdem }
+      });
     } catch (e) {
       console.error('[S360 Links] Falha ao gravar storage:', e);
       state.storageOk = false;
@@ -169,13 +209,28 @@
       if (!grupos[l.categoria]) grupos[l.categoria] = [];
       grupos[l.categoria].push(l);
     });
-    var categorias = Object.keys(grupos).sort(function(a, b) { return a.localeCompare(b, 'pt-BR'); });
+    var categorias = ordenarCategorias(Object.keys(grupos));
+    var todas = categoriasOrdenadas();
+    var buscaAtiva = !!q;
 
     var html = [];
     categorias.forEach(function(cat) {
+      var idx = todas.indexOf(cat);
+      var podeSubir = !buscaAtiva && idx > 0;
+      var podeDescer = !buscaAtiva && idx !== -1 && idx < todas.length - 1;
       html.push('<section class="links-categoria">');
-      html.push('<h3 class="links-categoria-titulo">' + escapeHtml(cat) +
-        ' <span class="links-categoria-contagem">' + grupos[cat].length + '</span></h3>');
+      html.push('<h3 class="links-categoria-titulo">' +
+        '<span class="links-categoria-nome">' + escapeHtml(cat) + '</span>' +
+        '<span class="links-categoria-contagem">' + grupos[cat].length + '</span>' +
+        '<span class="links-categoria-mover">' +
+          '<button type="button" data-action="mover-cat" data-dir="-1" data-cat="' + escapeHtml(cat) + '"' +
+            (podeSubir ? '' : ' disabled') +
+            ' title="Mover para cima" aria-label="Mover ' + escapeHtml(cat) + ' para cima">▲</button>' +
+          '<button type="button" data-action="mover-cat" data-dir="1" data-cat="' + escapeHtml(cat) + '"' +
+            (podeDescer ? '' : ' disabled') +
+            ' title="Mover para baixo" aria-label="Mover ' + escapeHtml(cat) + ' para baixo">▼</button>' +
+        '</span>' +
+      '</h3>');
       html.push('<div class="links-grid">');
       grupos[cat].forEach(function(l) {
         html.push(
@@ -184,7 +239,7 @@
             '<div class="links-card-emoji">' + escapeHtml(l.emoji) + '</div>' +
             '<div class="links-card-info">' +
               '<div class="links-card-nome">' + escapeHtml(l.nome) +
-                (l.bang ? ' <span class="links-card-bang">!' + escapeHtml(l.bang) + '</span>' : '') + '</div>' +
+                (l.bang ? ' <span class="links-card-bang">' + escapeHtml(l.bang) + '</span>' : '') + '</div>' +
               '<div class="links-card-url">' + escapeHtml(extrairDominio(l.url)) + '</div>' +
             '</div>' +
             '<div class="links-card-actions">' +
@@ -257,16 +312,17 @@
     var urlRaw = document.getElementById('linksCampoUrl').value.trim();
     var emoji = document.getElementById('linksCampoEmoji').value.trim() || '\u{1F517}';
     var categoria = document.getElementById('linksCampoCategoria').value.trim() || 'Sem categoria';
-    var bangRaw = document.getElementById('linksCampoBang').value.trim().toLowerCase();
+    // Aceita "eso", "!eso", " ESO " — o "!" é só da barra Ctrl+Space, não do campo
+    var bangRaw = document.getElementById('linksCampoBang').value.trim().toLowerCase().replace(/^!+/, '').trim();
     var bang = '';
     if (bangRaw) {
-      if (!/^[a-z0-9-]{1,20}$/.test(bangRaw)) {
-        mostrarErro('Gatilho inválido: use apenas letras minúsculas, números e hífen (máx. 20 caracteres).');
+      if (!/^[a-z0-9._-]{1,20}$/.test(bangRaw)) {
+        mostrarErro('Gatilho inválido: use letras minúsculas, números, hífen, ponto ou underline (máx. 20 caracteres).');
         return;
       }
       var bangDuplicado = state.links.some(function(l) { return l.bang === bangRaw && l.id !== state.editId; });
       if (bangDuplicado) {
-        mostrarErro('Já existe um link com o gatilho !' + bangRaw + '.');
+        mostrarErro('Já existe um link com o gatilho "' + bangRaw + '".');
         return;
       }
       bang = bangRaw;
@@ -329,6 +385,8 @@
       abrirConfirm(id);
     } else if (action === 'novo') {
       abrirForm(null);
+    } else if (action === 'mover-cat') {
+      moverCategoria(el.dataset.cat, parseInt(el.dataset.dir, 10));
     }
   }
 
@@ -381,7 +439,7 @@
               '</div>',
               '<div class="campo-completo">',
                 '<label>Gatilho (bang) — opcional</label>',
-                '<input type="text" id="linksCampoBang" maxlength="20" placeholder="Ex: adp  →  !adp" />',
+                '<input type="text" id="linksCampoBang" maxlength="20" placeholder="Ex: eso, agente_consignado — digite na barra Ctrl+Space" />',
               '</div>',
             '</div>',
             '<div class="stamp-modal-actions">',
@@ -432,8 +490,9 @@
       });
 
       refs.grid.innerHTML = '<div class="links-loading">Carregando links…</div>';
-      loadLinks().then(function(links) {
-        state.links = links;
+      loadLinks().then(function(res) {
+        state.links = res.links;
+        state.categoriasOrdem = res.ordem;
         if (!state.storageOk) showToast('Alterações não puderam ser salvas');
         renderGrid();
       });

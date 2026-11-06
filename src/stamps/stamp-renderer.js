@@ -10,7 +10,7 @@ const StampRenderer = {
     GRAY: '#666666',
     LIGHT: '#888888'
   },
-  FONT: 'Roboto, Arial, sans-serif',
+  FONT: "'Plus Jakarta Sans', Arial, Helvetica, sans-serif",
 
   // --- Dimensões por modelo ---
   _getDimensoes(modelo) {
@@ -620,14 +620,14 @@ const StampRenderer = {
   },
 
   // --- Utilitários ---
+  /**
+   * Fontes self-hosted (vendor/fonts.css). Nada de CDN aqui: recurso remoto
+   * quebra o modo offline e é motivo de rejeição na Chrome Web Store.
+   */
   _carregarFonte() {
-    if (document.fonts && document.fonts.check('16px Roboto')) return Promise.resolve();
     try {
-      const link = document.createElement('link');
-      link.href = 'https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap';
-      link.rel = 'stylesheet';
-      document.head.appendChild(link);
-      return document.fonts.ready || Promise.resolve();
+      if (document.fonts && document.fonts.ready) return document.fonts.ready;
+      return Promise.resolve();
     } catch (e) {
       return Promise.resolve();
     }

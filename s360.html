@@ -6,16 +6,10 @@
   <title>Prompto - Societário 360°</title>
   <link rel="stylesheet" href="vendor/fonts.css">
   <link rel="stylesheet" href="baseline.css">
-  <script>
-    try {
-      chrome.storage.local.get(['theme'], function(d) {
-        var t = (d && d.theme) || 'dark';
-        document.documentElement.className = t + '-theme';
-      });
-    } catch(e) {}
-  </script>
   <link rel="stylesheet" href="src/s360/s360.css">
   <link rel="stylesheet" href="stamps.css">
+  <!-- Tema antes do body: arquivo externo (a CSP padrão do MV3 bloqueia inline) -->
+  <script src="theme-boot.js"></script>
 </head>
 <body class="s360-page">
 
@@ -97,5 +91,7 @@
   <script src="src/s360/tools/mesclador/mesclador.js"></script>
   <!-- Tool: Central de Links -->
   <script src="src/s360/tools/links/links.js"></script>
+  <!-- Tool: Backup geral -->
+  <script src="src/s360/tools/backup/backup.js"></script>
 </body>
 </html>

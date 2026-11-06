@@ -174,13 +174,17 @@ class PopupManager {
             { text: '{{clipboard}}', description: 'Conteúdo da área de transferência' },
             { text: '{{imagem:ID_DO_DRIVE}}', description: 'Insere imagem do Google Drive (use o ID do arquivo)' },
             // 🏢 Variáveis Sociais
-            { text: '{{cnpj:{{input:CNPJ?}}}}', description: '🏢 Consulta CNPJ — retorna todos os dados da empresa' },
+            { text: '{{cnpj:{{input:CNPJ?}}}}', description: '🏢 Consulta CNPJ — retorna todos os dados da empresa e o regime tributário' },
             { text: '{{cnpj.razao:{{input:CNPJ?}}}}', description: '🏢 CNPJ → Razão Social' },
             { text: '{{cnpj.endereco:{{input:CNPJ?}}}}', description: '🏢 CNPJ → Endereço completo' },
             { text: '{{cnpj.cidade:{{input:CNPJ?}}}}', description: '🏢 CNPJ → Cidade' },
             { text: '{{cnpj.uf:{{input:CNPJ?}}}}', description: '🏢 CNPJ → UF' },
             { text: '{{cnpj.cep:{{input:CNPJ?}}}}', description: '🏢 CNPJ → CEP' },
             { text: '{{cnpj.cnae:{{input:CNPJ?}}}}', description: '🏢 CNPJ → Atividade (CNAE)' },
+            { text: '{{cnpj.regime:{{input:CNPJ?}}}}', description: '🏢 CNPJ → Regime tributário (Simples, Lucro Real...)' },
+            { text: '{{cnpj.simples:{{input:CNPJ?}}}}', description: '🏢 CNPJ → Optante do Simples Nacional (Sim/Não)' },
+            { text: '{{cnpj.mei:{{input:CNPJ?}}}}', description: '🏢 CNPJ → Optante do MEI (Sim/Não)' },
+            { text: '{{cnpj.porte:{{input:CNPJ?}}}}', description: '🏢 CNPJ → Porte (ME, EPP, Demais)' },
             { text: '{{cep:{{input:CEP?}}}}', description: '📮 Consulta CEP — retorna endereço completo' },
             { text: '{{cep.logradouro:{{input:CEP?}}}}', description: '📮 CEP → Logradouro' },
             { text: '{{cep.bairro:{{input:CEP?}}}}', description: '📮 CEP → Bairro' },
@@ -1750,10 +1754,10 @@ class PopupManager {
         }
 
         // 2. FALLBACK PARA API CLOUD (Código existente)
-        const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${this.geminiModel}:generateContent?key=${this.geminiApiKey}`, {
-            // ... existing fetch params ...
+        const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${this.geminiModel}:generateContent`, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            // Chave no header (não na URL): não vaza em logs, histórico nem Referer
+            headers: { 'Content-Type': 'application/json', 'x-goog-api-key': this.geminiApiKey },
             body: JSON.stringify({
                 contents: [{ parts: [{ text: systemPrompt }] }],
                 generationConfig: PromptoShared.buildGeminiGenerationConfig(this.geminiModel, 1000)
@@ -2542,6 +2546,10 @@ class PopupManager {
             for (const trigger in adapted) {
                 if (adapted.hasOwnProperty(trigger)) {
                     const data = adapted[trigger];
+                    // Arquivo importado pode vir de terceiros: limpa HTML perigoso
+                    if (data && typeof data.expansion === 'string' && window.PromptoShared) {
+                        data.expansion = PromptoShared.sanitizeHTML(data.expansion);
+                    }
                     if (this.snippets[trigger]) updatedCount++;
                     else importedCount++;
                     this.snippets[trigger] = data;
@@ -4769,6 +4777,7 @@ if (!window._processSocialVars) {
             const situacao = d.descricao_situacao_cadastral || '';
             const telefone = d.ddd_telefone_1 ? `(${d.ddd_telefone_1.substring(0, 2)}) ${d.ddd_telefone_1.substring(2)}` : '';
             const email = d.email || '';
+            const regime = PromptoShared.cnpjRegime(d);
             const enderecoCompleto = `${logradouro}, ${numero}${complemento} — ${bairro}, ${municipio}/${uf} — CEP: ${cep}`;
             switch (field) {
                 case 'razao': return razao;
@@ -4781,6 +4790,10 @@ if (!window._processSocialVars) {
                 case 'cep': return cep;
                 case 'cnae': return cnae;
                 case 'situacao': return situacao;
+                case 'regime': case 'regime_tributario': return regime.regime;
+                case 'simples': case 'simples_nacional': return regime.simples;
+                case 'mei': case 'simei': return regime.mei;
+                case 'porte': return regime.porte;
                 case 'telefone': return telefone;
                 case 'email': return email;
                 case 'endereco': return enderecoCompleto;
@@ -4788,7 +4801,8 @@ if (!window._processSocialVars) {
                     return [`Razão Social: ${razao}`, fantasia && fantasia !== razao ? `Nome Fantasia: ${fantasia}` : '',
                     `CNPJ: ${cnpj.replace(/(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})/, '$1.$2.$3/$4-$5')}`,
                     `Endereço: ${enderecoCompleto}`, cnae ? `CNAE: ${cnae}` : '',
-                    situacao ? `Situação: ${situacao}` : '', telefone ? `Telefone: ${telefone}` : '',
+                    situacao ? `Situação: ${situacao}` : '', `Regime Tributário: ${regime.regime}`,
+                    regime.porte ? `Porte: ${regime.porte}` : '', telefone ? `Telefone: ${telefone}` : '',
                     email ? `Email: ${email}` : ''].filter(Boolean).join('\n');
             }
         } catch (e) { return '[Erro ao consultar CNPJ]'; }

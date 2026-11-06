@@ -357,14 +357,52 @@ const PromptoShared = {
     },
 
     /**
-     * Sanitiza HTML para evitar XSS
+     * Escapa texto puro para interpolação segura em HTML.
+     * (Antes se chamava sanitizeHTML, mas não sanitizava: só escapava.)
+     * @param {string} text - Texto puro
+     * @returns {string} Texto com & < > " ' escapados
+     */
+    escapeHTML(text) {
+        return String(text == null ? '' : text)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    },
+
+    /**
+     * Sanitiza HTML de fonte não confiável (ex.: arquivo importado), mantendo a
+     * formatação: remove tags perigosas, handlers on*, e URLs javascript:/vbscript:/data:
+     * não-imagem. Mesmas regras do sanitizeHtml do content.js (aplicado na expansão).
      * @param {string} html - HTML a ser sanitizado
      * @returns {string} HTML sanitizado
      */
     sanitizeHTML(html) {
-        const temp = document.createElement('div');
-        temp.textContent = html;
-        return temp.innerHTML;
+        if (typeof html !== 'string' || !html.includes('<')) return html;
+        const template = document.createElement('template');
+        template.innerHTML = html;
+        const BLOCKED = ['script', 'iframe', 'object', 'embed', 'link', 'meta', 'base', 'style', 'form'];
+        const URL_ATTRS = ['href', 'src', 'xlink:href', 'action', 'formaction'];
+        const walk = (node) => {
+            for (const child of Array.from(node.children || [])) {
+                if (BLOCKED.includes(child.tagName.toLowerCase())) { child.remove(); continue; }
+                for (const attr of Array.from(child.attributes)) {
+                    const name = attr.name.toLowerCase();
+                    const val = attr.value.trim();
+                    if (name.startsWith('on') || name === 'srcdoc') {
+                        child.removeAttribute(attr.name);
+                    } else if (URL_ATTRS.includes(name) && /^(javascript|vbscript):/i.test(val)) {
+                        child.removeAttribute(attr.name);
+                    } else if (URL_ATTRS.includes(name) && /^data:(?!image\/(png|jpe?g|gif|webp))/i.test(val)) {
+                        child.removeAttribute(attr.name);
+                    }
+                }
+                walk(child);
+            }
+        };
+        walk(template.content);
+        return template.innerHTML;
     },
 
     /**
@@ -480,6 +518,36 @@ const PromptoShared = {
             { cnpj },
             `https://brasilapi.com.br/api/cnpj/v1/${cnpj}`
         );
+    },
+
+    /**
+     * Traduz o regime tributário do payload de CNPJ (schema BrasilAPI) para
+     * texto pronto. O Simples/MEI vem de opcao_pelo_simples/opcao_pelo_mei
+     * (true = sim, false = não, null = outros/não informado); fora do Simples
+     * usamos a forma de tributação mais recente de regime_tributario.
+     * @param {Object} d - payload normalizado do CNPJ
+     * @returns {{simples: string, mei: string, regime: string, porte: string}}
+     */
+    cnpjRegime(d) {
+        const dados = d || {};
+        const simplesFlag = dados.opcao_pelo_simples;
+        const meiFlag = dados.opcao_pelo_mei;
+        const lista = Array.isArray(dados.regime_tributario)
+            ? dados.regime_tributario.filter((r) => r && r.forma_de_tributacao)
+            : [];
+        const ultimo = lista.reduce(
+            (a, b) => ((Number(b.ano) || 0) >= (Number(a.ano) || 0) ? b : a),
+            lista[0] || null
+        );
+        return {
+            simples: simplesFlag === true ? 'Sim' : (simplesFlag === false ? 'Não' : 'Não informado'),
+            mei: meiFlag === true ? 'Sim' : (meiFlag === false ? 'Não' : 'Não informado'),
+            regime: simplesFlag === true
+                ? (meiFlag === true ? 'SIMPLES NACIONAL (MEI)' : 'SIMPLES NACIONAL')
+                : (ultimo ? ultimo.forma_de_tributacao
+                    : (simplesFlag === false ? 'Não optante do Simples Nacional' : 'Não informado')),
+            porte: dados.porte || dados.porte_empresa || ''
+        };
     },
 
     /**

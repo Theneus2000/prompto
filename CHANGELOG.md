@@ -7,6 +7,130 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ---
 
+## [1.64] - 2026-11-06
+
+### 🔒 Segurança
+
+- **Valores dinâmicos escapados antes da inserção rica**: dados de CNPJ/CEP, resposta e erro do Gemini, `{{clipboard}}`, `{{url}}`/`{{titulo}}`/`{{domain}}`, `{{selectedText}}`, assunto/destinatário do Gmail, `{{tratamento}}` e valores digitados em formulários/variáveis agora passam por `escapeHtml` no `content.js`. Antes, um `<` ou `&` vindo de uma API ou do clipboard virava HTML no campo de destino. As substituições também passaram a usar função de substituição, então `$&`/`$1` em um valor não são mais interpretados pelo `String.replace`.
+- **Chave do Gemini fora da URL**: `content.js`, `popup.js` e `dashboard.js` enviam a chave no header `x-goog-api-key` em vez de `?key=`, para que não apareça em logs, histórico de rede nem Referer.
+- **Import sanitizado**: o `processImportData` do popup e do dashboard limpa o HTML dos promptos importados (sem `<script>`/`<iframe>`/`<style>`/`<form>`, handlers `on*`, `srcdoc` e URLs `javascript:`/`data:` não-imagem).
+- **`PromptoShared.escapeHTML`** criado; o antigo `sanitizeHTML`, que só escapava, virou um sanitizador de verdade.
+- Versão atualizada para 1.64
+
+---
+
+## [1.63] - 2026-10-02
+
+### ✨ Adicionado
+
+- **Regime tributário nas variáveis de CNPJ**: `{{cnpj:{{input:CNPJ?}}}}` agora traz também **Regime Tributário** e **Porte**, e nasceram `{{cnpj.regime}}`, `{{cnpj.simples}}`, `{{cnpj.mei}}` e `{{cnpj.porte}}`. O Simples Nacional vem de `opcao_pelo_simples`/`opcao_pelo_mei` (`true` = Sim, `false` = Não, `null` = não informado); fora do Simples, usa-se a forma de tributação mais recente de `regime_tributario` (Lucro Real, Lucro Presumido, Isento/Imune do IRPJ...). Como o **OpenCNPJ** — primeiro provedor da cadeia — não devolve esse bloco, o `lookupCNPJ` do service worker passou a **mesclar** os provedores em ordem (OpenCNPJ → Minha Receita → BrasilAPI): o primeiro define os dados cadastrais e os seguintes só preenchem o que faltou, encerrando assim que o regime aparece. O `normalize` do OpenCNPJ também converte os flags `"S"`/`"N"` de `opcao_simples`/`opcao_mei` para o booleano do schema BrasilAPI e `porte_empresa` para `porte`, que é o formato consumido pelas três UIs (content script, popup e dashboard).
+- Versão atualizada para 1.63
+
+---
+
+## [1.62] - 2026-10-01
+
+### ✨ Adicionado
+
+- **Backup geral (promptos + S360)**: o backup automático do S360 passou a ser a **central de backup geral** do Prompto. O payload agora inclui `snippets` (os promptos) além de `s360_links_v1` e `stamps`, tanto no arquivo salvo no disco (`Downloads/prompto-s360-backups/`) quanto no slot `s360_auto_backup`. A tool foi renomeada para **Backup geral**, o resumo ganhou a métrica de **Promptos** e o status do automático mostra as três contagens. O primeiro backup também dispara quando os promptos mudam (`chrome.storage.onChanged`).
+- **Configurações no backup geral**: além do conteúdo, o backup agora leva as **preferências** (tema, idioma, extensão ativa, formatação automática, troca automática de tema, agenda do backup de promptos, tour, grupos/ordem/renomeações/ocultos de emoji, recentes, modelo Gemini), o **perfil** (`userName`, `userEmail`, `userCompany`, `userPhone`, `userRole`) e a **gamificação** (expansões, caracteres salvos, estatísticas diárias, sequência, último dia ativo, último nível exibido, modos hacker/time lord/lendário e uso das variáveis) — 28 chaves no automático, mais `geminiApiKey` na exportação manual. Cada chave vira um item marcável no modal, com prévia do valor; a **chave da API Gemini vem desmarcada por padrão** e destacada em âmbar, porque o arquivo automático é gravado em texto puro no disco. A restauração de `theme` aplica o tema na hora, e o slot v1/v2 é regenerado como v3 na atualização.
+- **Exportar e importar por seleção**: "Exportar backup" e "Importar backup" agora abrem um modal onde você marca exatamente o que entra no arquivo ou o que volta — **promptos por grupo**, **links por categoria** e **carimbos por tipo** (Cantoneira, Profissional, Digital), com contagem por item e checkbox de seção (marca/desmarca tudo). Na exportação o arquivo sai com apenas o que foi marcado (`prompto-backup-AAAA-MM-DD.json`); na importação, cada grupo/categoria/tipo marcado **substitui** o atual daquele mesmo grupo/categoria/tipo e **o que ficar desmarcado permanece intacto** (a restauração deixou de ser tudo-ou-nada). O modal valida a seleção vazia no próprio diálogo e ignora itens duplicados por `id` ao mesclar.
+
+### ✨ Adicionado
+
+- **Diagnóstico de tamanho do backup**: o status do backup automático agora mostra **quanto o backup ocupa** — o arquivo completo, a cópia guardada no `chrome.storage.local` (contra a cota de 10 MB), a versão leve (sem imagens/promptos), quanto as outras chaves já consomem e o que ficou em `omitidos`. Os números saem de `chrome.storage.local.getBytesInUse()` (bytes reais do storage) e de `TextEncoder` no JSON do arquivo, ficam gravados em `s360_last_download.tamanhos` e também vão para o `console` do service worker, para dar para saber se o backup bateu na cota.
+
+### 🧹 Corrigido
+
+- **Acessibilidade: 16 `<label>` sem campo associado na tool Carimbos** (aviso do Lighthouse/"Label isn't associated with a form field"): os rótulos do formulário ficavam soltos acima dos campos, sem `for` nem `input` aninhado, então leitor de tela não anunciava nada e clicar no rótulo não focava o campo. Os 15 campos de texto agora usam `<label for="...">` apontando para o id certo (incluindo `logoUploadArea`, que contém o `<input type="file">`); o seletor de ícones, que é um **grupo de botões** e não um campo único, deixou de ser `<label>` e virou um `<p>` com `id` + `role="group"` + `aria-labelledby` no container. O estilo do rótulo foi preservado em `stamps.css` (`.stamp-form label, .stamp-form .stamp-campo-label`).
+- **CSP bloqueando o tema do `s360.html`**: a página aplicava o tema num `<script>` inline no `<head>` (linha 9), e o `manifest.json` não declara `content_security_policy` — então vale o default do MV3 (`script-src 'self'`), que **bloqueia** script inline. O bloco era bloqueado pelo Chrome em toda abertura da página (erro no console e tema não aplicado antes do body). Agora o `s360.html` carrega o `theme-boot.js` externo no `<head>`, e o `theme-boot.js` ganhou suporte opcional a `data-theme-key` no `<html>` para temas por página.
+- **"Cannot create item with duplicate id" nos menus de contexto**: o `ensureContextMenus()` é chamado no `initializeExtension()` e no `onInstalled()`, e o `removeAll()` não é aguardado em relação aos `create()` — duas execuções cruzadas criavam o mesmo id e o Chrome registrava o erro. Agora a criação é serializada por um guard no escopo do módulo (vale até quando o script do worker é reavaliado), os `create()` são aguardados um a um e qualquer falha vira `console.warn` em vez de `Unchecked runtime.lastError`.
+- **Resultado do backup não se perde mais quando o service worker é suspenso**: o registro de \`s360_last_download\` era gravado só pelo background, então uma suspensão no meio da operação deixava o erro antigo no status para sempre. Agora a própria tool consolida a resposta (inclusive \`undefined\` = "a extensão pode ter sido suspensa no meio"), os tamanhos ganham um slot próprio (\`s360_last_tamanhos\`) e a linha de diagnóstico mostra só os rótulos que têm número — nada de \`Outras chaves:\` solto. \`getBytesInUse\` deixou de ser fatal: se falhar, o backup continua e a linha avisa "getBytesInUse indisponível".
+- **Download automático falhava com "Cannot read properties of undefined (reading 'download')"**: a página offscreen era fechada 10 s depois de cada download e, quando o alarme e o "Fazer agora" coincidiam, a segunda execução encontrava a página já fechada — o `hasDocument()` respondia `true` por um instante e o `sendMessage` voltava `undefined`. O código tratava esse `undefined` como sucesso (`resp || { ok: true }`) e o registro do download quebrava ao ler `download.ok`. Agora o `garantirOffscreen()` confere de fato se a página existe (via `chrome.runtime.getContexts`, com espera de até 500 ms), uma resposta que não seja objeto é tratada como falha explícita ("a página de download não respondeu") e o fechamento só acontece quando não há outra execução usando a página. Também corrigido: a mensagem de erro de exportação não sobrescreve mais o aviso certo quando o modal é fechado no meio da operação.
+
+### 🔄 Mudanças
+
+- **Fallback de cota em degraus**: se o backup completo não couber nos 10 MB do `chrome.storage.local`, ele tenta sem as imagens base64 dos carimbos e, se ainda não couber, sem os promptos — sempre registrando o que ficou de fora em `omitidos`. O arquivo salvo no disco continua completo. A versão do payload (`app: "prompto-s360"`) foi para `2`; backups antigos (v1) continuam importáveis e um backup v1 guardado é tratado como vencido, então o primeiro backup geral sai já na atualização.
+- Versão atualizada para 1.62
+
+## [1.61] - 2026-09-30
+
+### 🧹 Corrigido
+
+- **Recurso remoto de fontes removido do content script**: o Shadow DOM injetava `@import url('https://fonts.googleapis.com/...')` — CDN externo, o que quebra o uso offline e é **motivo de rejeição na Chrome Web Store**. Agora ele injeta `vendor/fonts.css` (self-hosted) dentro do próprio shadow root, que é o substituto correto: o Shadow DOM não herda o CSS do documento, por isso a `@font-face` precisa ser carregada ali. `--font-main` passou de `'Inter'` (que **não existe** em `vendor/`) para `'Plus Jakarta Sans'` + fallback de sistema, e os três `'Outfit', sans-serif` soltos passaram a usar `var(--font-display)`.
+- **Manifest**: `vendor/fonts.css`, `vendor/fonts/*` e `vendor/webfonts/*` adicionados ao `web_accessible_resources` — sem isso a página não conseguiria carregar os arquivos de fonte.
+- **Roboto do renderer de carimbos**: `stamp-renderer.js` (versão live e a duplicata em `src/stamps/`) injetava um `<link>` para o Google Fonts. Removido: passa a usar as fontes self-hosted já carregadas pelo `s360.html`. O canvas passou a usar `'Plus Jakarta Sans'` no lugar de `Roboto`. Com isso o pacote ficou com **zero recursos remotos** (57 arquivos js/html/css auditados).
+
+### 🔄 Mudanças
+
+- Versão atualizada para 1.61
+
+## [1.60] - 2026-09-30
+
+### 🔄 Mudanças
+
+- **UI da tool "Backup S360" redesenhada** (skill `ui-ux-pro-max`): o painel agora abre com um **resumo em faixa** (Links · Carimbos · Último backup manual, com números tabulares) e dois blocos com título e descrição — **Backup manual** e **Backup automático**. Passa a existir **um único CTA primário** ("Exportar backup", no gradiente da marca); os demais são secundários e visualmente subordinados, com estados de hover, pressed, `:focus-visible` e desabilitado. Botões entram em **estado de carregamento** (desabilitados + spinner) durante operações assíncronas, evitando clique duplo; os ícones saíram de emoji para **SVG inline**; o toggle virou um **switch acessível** (trilho com foco visível, rótulo Ativado/Desativado); o status do backup automático ganhou **altura reservada** para não empurrar o layout quando o texto assíncrono chega; e tudo respeita `prefers-reduced-motion` e o tema claro.
+
+### 🧹 Corrigido
+
+- Botão "Baixar automático" não ficava mais desabilitado após um clique (o `renderAuto()` reavalia o estado).
+
+## [1.59] - 2026-09-30
+
+### ✨ Adicionado
+
+- **Download automático do backup do S360**: cada backup automático (a cada 3 dias, e o primeiro assim que houver dados) agora também é **salvo no disco** em `Downloads/prompto-s360-backups/prompto-s360-auto-AAAA-MM-DD.json`, além de ficar no `chrome.storage.local`. Como o service worker do MV3 não tem `URL.createObjectURL`, o arquivo é gerado numa **página offscreen** (`src/background/offscreen.html`), que cria o blob e chama `chrome.downloads.download` com `conflictAction: 'overwrite'` — rodar duas vezes no mesmo dia não duplica. A tool "Backup S360" passou a mostrar o resultado do último download (data do sucesso, ou o erro) e o "Fazer agora" avisa se o arquivo foi salvo.
+
+### 🔄 Mudanças
+
+- Novas permissões no manifest: `downloads` e `offscreen`
+- Versão atualizada para 1.59
+
+## [1.58] - 2026-09-30
+
+### ✨ Adicionado
+
+- **Backup automático do S360**: a extensão passou a gerar sozinha um backup do Societário 360° (links + carimbos) **a cada 3 dias**, num slot único em `chrome.storage.local` (`s360_auto_backup`). O **primeiro backup sai automaticamente** assim que a extensão sobe e ainda não existe nenhum — disparado no start do service worker e também quando os dados do S360 mudam (`chrome.storage.onChanged`), então não precisa esperar o ciclo de 3 dias. Se o backup completo não couber na cota de 10 MB, ele é regravado **sem as imagens base64 dos carimbos** (marcado em `omitidos`) em vez de falhar; e um backup vazio nunca é gravado. Alarme `s360AutoBackup` (4320 min) e guarda contra execuções concorrentes. A tool "Backup S360" ganhou um bloco com o status do último automático, **toggle** ligar/desligar, **Fazer agora** e **Baixar automático** (salva o backup guardado como arquivo).
+
+### 🔄 Mudanças
+
+- Versão atualizada para 1.58
+
+## [1.57] - 2026-09-30
+
+### ✨ Adicionado
+
+- **Backup do S360**: nova ferramenta "Backup S360" na sidebar do `s360.html`. Exporta os dados do módulo (links da Central de Links + histórico de carimbos) num arquivo `prompto-s360-backup-AAAA-MM-DD.json` e restaura com um clique, mostrando a contagem de links/carimbos e a data do último backup. A importação valida o arquivo (`app: "prompto-s360"`), pede confirmação num modal e substitui os dados atuais (`s360_links_v1` e `stamps`).
+- **Reordenar os grupos da Central de Links**: cada cabeçalho de categoria ganhou botões ▲/▼ para mover o grupo para cima/baixo. A ordem é persistida em `s360_links_v1.categoriasOrdem` e sobrevive a recarregamentos; categorias novas entram no fim, em ordem alfabética. Os botões ficam desabilitados durante uma busca (a lista exibida é um subconjunto).
+
+### 🔄 Mudanças
+
+- Versão atualizada para 1.57
+
+## [1.56] - 2026-09-30
+
+### ✨ Adicionado
+
+- **Bang na barra de endereço (omnibox)**: digite `!` na barra de endereços, dê **Espaço** (ou Tab), digite o gatilho (ex.: `adp`) e pressione Enter — o link abre direto, com **autocomplete** dos bangs enquanto você digita. Diferente do `Ctrl+Space`, o omnibox funciona em **qualquer página**, inclusive `edge://newtab` e `chrome://newtab` (páginas internas do navegador, onde o content script não roda). Os bangs vêm da mesma Central de Links (S360), a URL é validada por `validateOpenUrl()` antes de abrir e o texto de ajuda está nos 6 idiomas (`omnibox_hint`). O keyword fica no manifest (`"omnibox": { "keyword": "!" }`); se o Chrome recusar o `!`, basta trocar por um atalho curto (ex.: `p`).
+
+### 🔄 Mudanças
+
+- Versão atualizada para 1.56
+
+## [1.55] - 2026-09-30
+
+### 🔄 Mudanças
+
+- Versão atualizada para 1.55
+- **Bangs com Ctrl+Alt+Space**: barra de atalhos em qualquer página. Crie o gatilho no campo "Gatilho (bang)" da Central de Links (S360), pressione `Ctrl+Alt+Space` (o `Ctrl+Space` continua livre para o Google Sheets), digite `adp` (ou `adp sua consulta`) e pressione Enter para abrir em nova aba. O `!` é opcional (`!adp` também funciona), o gatilho aceita hífen, ponto e underline (`agente_consignado`) e o texto extra substitui o `%s` da URL. Sugestões ao digitar (casa em qualquer parte do gatilho), validação de esquema de URL no background, textos nos 6 idiomas. A barra é uma palette de vidro dentro do Shadow DOM (segue o tema ativo, claro ou escuro, e não sofre com o CSS do site): nome do link à direita em chip discreto com truncamento, navegação por ↑↓/Home/End, contador de resultados, estado vazio com sugestão, alvos de 44px, `aria-activedescendant` e respeito a `prefers-reduced-motion`. No topo, a marca do Prompto (balão + caneta em SVG, no verde da marca em tema escuro e num tom escurecido no claro) com a assinatura "Bang! do Prompto" nos 6 idiomas. O atalho principal é `Ctrl+Space`, capturado pelo content script em `window` + captura, registrado no `document_start` (roda antes de qualquer listener da página) e só no frame principal; em apps que usam a combinação nativamente — Google Sheets, onde `Ctrl+Space` seleciona a coluna — a tecla é devolvida à página (`ctrlSpaceReservadoPelaPagina()`). `Ctrl+Alt+Space` e `Ctrl+Alt+.` também abrem a barra, para teclados onde o `Ctrl+Alt` (AltGr) se comporta diferente; por isso o listener não tem guard de `isComposing`. O manifest declara o comando `open-bang-bar` **sem `suggested_key`** — o Chrome recusa `Ctrl+Alt+` em `commands` (conflito com AltGr) e um `suggested_key` inválido derruba o carregamento da extensão inteira — que pode ser ligado em `chrome://extensions/shortcuts`. Como terceiro caminho, o menu de contexto ganhou "Prompto: abrir barra de bangs", que funciona sem teclado. Também removido o listener `unload` (bloqueado por Permissions-Policy em sites como o ADP).
+
+## [1.50] - 2026-09-28
+
+### 🔄 Mudanças
+
+- Versão atualizada para 1.50
+- **Nova ferramenta Central de Links no S360**: grade de cards com armazenamento próprio, dados iniciais (seed), CRUD completo e abertura de links (`src/s360/tools/links/links.js`), acessível pela sidebar do `s360.html` — inclui tratamento de agrupamento com mapas de protótipo nulo e polish visual do grid
+
 ## [1.49] - 2026-09-23
 
 ### 🔄 Mudanças
@@ -409,4 +533,4 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ---
 
-*Última atualização: 23/09/2026 - v1.49*
+*Última atualização: 06/11/2026 - v1.64*

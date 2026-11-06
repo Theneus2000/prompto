@@ -51,27 +51,27 @@
               </div>
               <div class="stamp-form">
                 <div class="campo-completo">
-                  <label>Nome / Razão Social</label>
+                  <label for="campoNome">Nome / Razão Social</label>
                   <input type="text" id="campoNome" placeholder="Razão Social da Empresa" />
                 </div>
                 <div class="campo-completo">
-                  <label>Endereço</label>
+                  <label for="campoEndereco">Endereço</label>
                   <input type="text" id="campoEndereco" placeholder="Rua, Número, Complemento" />
                 </div>
                 <div>
-                  <label>Bairro</label>
+                  <label for="campoBairro">Bairro</label>
                   <input type="text" id="campoBairro" placeholder="Bairro" />
                 </div>
                 <div>
-                  <label>CEP</label>
+                  <label for="campoCEP">CEP</label>
                   <input type="text" id="campoCEP" placeholder="00000-000" maxlength="9" />
                 </div>
                 <div>
-                  <label>Cidade</label>
+                  <label for="campoCidade">Cidade</label>
                   <input type="text" id="campoCidade" placeholder="Cidade" />
                 </div>
                 <div>
-                  <label>UF</label>
+                  <label for="campoUF">UF</label>
                   <input type="text" id="campoUF" placeholder="SP" maxlength="2" class="campo-uf" />
                 </div>
               </div>
@@ -81,11 +81,11 @@
             <div class="stamp-form-section" id="formProfissional" style="display:none;">
               <div class="stamp-form">
                 <div class="campo-completo">
-                  <label>Nome Completo</label>
+                  <label for="campoProfNome">Nome Completo</label>
                   <input type="text" id="campoProfNome" placeholder="Dr. João da Silva" />
                 </div>
                 <div class="campo-completo">
-                  <label>Profissão</label>
+                  <label for="campoProfissao">Profissão</label>
                   <input type="text" id="campoProfissao" placeholder="Ex: Médico, Advogado, Dentista..." list="listaProfissoes" />
                   <datalist id="listaProfissoes">
                     <option value="Médico">
@@ -107,11 +107,11 @@
                   </datalist>
                 </div>
                 <div class="campo-completo">
-                  <label>Registro / Conselho</label>
+                  <label for="campoRegistro">Registro / Conselho</label>
                   <input type="text" id="campoRegistro" placeholder="Ex: CRM 12345 / SP" />
                 </div>
                 <div class="campo-completo">
-                  <label>Logo (opcional)</label>
+                  <label for="logoUploadArea">Logo (opcional)</label>
                   <div class="logo-upload-area" id="logoUploadArea">
                     <input type="file" id="logoInput" accept="image/*" style="display:none;" />
                     <div class="logo-preview" id="logoPreview">
@@ -121,8 +121,8 @@
                   </div>
                 </div>
                 <div class="campo-completo">
-                  <label>Ícone (quando sem logo)</label>
-                  <div class="icon-picker" id="iconPicker"></div>
+                  <p class="stamp-campo-label" id="labelIcone">Ícone (quando sem logo)</p>
+                  <div class="icon-picker" id="iconPicker" role="group" aria-labelledby="labelIcone"></div>
                 </div>
               </div>
             </div>
@@ -131,23 +131,23 @@
             <div class="stamp-form-section" id="formDigital" style="display:none;">
               <div class="stamp-form">
                 <div class="campo-completo">
-                  <label>Nome Completo</label>
+                  <label for="campoDigNome">Nome Completo</label>
                   <input type="text" id="campoDigNome" placeholder="Marco Antonio Bezerra" />
                 </div>
                 <div class="campo-completo">
-                  <label>CPF</label>
+                  <label for="campoCPF">CPF</label>
                   <input type="text" id="campoCPF" placeholder="000.000.000-00" maxlength="14" />
                 </div>
                 <div class="campo-completo">
-                  <label>Cargo / Função</label>
+                  <label for="campoCargo">Cargo / Função</label>
                   <input type="text" id="campoCargo" placeholder="Analista de RH" />
                 </div>
                 <div class="campo-completo">
-                  <label>Órgão / Empresa</label>
+                  <label for="campoOrgao">Órgão / Empresa</label>
                   <input type="text" id="campoOrgao" placeholder="Prefeitura de São Paulo" />
                 </div>
                 <div class="campo-completo">
-                  <label>Texto Legal</label>
+                  <label for="campoTextoLegal">Texto Legal</label>
                   <input type="text" id="campoTextoLegal" placeholder="Assinado digitalmente conforme MP 2.200-2/2001" />
                 </div>
               </div>

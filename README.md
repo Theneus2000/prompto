@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/versão-1.49-blue?style=for-the-badge" alt="Versão">
+  <img src="https://img.shields.io/badge/versão-1.64-blue?style=for-the-badge" alt="Versão">
   <img src="https://img.shields.io/badge/manifest-v3-green?style=for-the-badge" alt="Manifest V3">
   <img src="https://img.shields.io/badge/licença-MIT-orange?style=for-the-badge" alt="Licença">
 </p>

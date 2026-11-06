@@ -400,7 +400,7 @@
     "sociais": [
         {
             "var": "{{cnpj:{{input:CNPJ?}}}}",
-            "desc": "🏢 Consulta CNPJ — retorna todos os dados da empresa (Razão Social, Endereço, CNAE...)"
+            "desc": "🏢 Consulta CNPJ — retorna todos os dados da empresa (Razão Social, Endereço, CNAE, Regime Tributário...)"
         },
         {
             "var": "{{cnpj.razao:{{input:CNPJ?}}}}",
@@ -445,6 +445,22 @@
         {
             "var": "{{cnpj.situacao:{{input:CNPJ?}}}}",
             "desc": "🏢 CNPJ → Situação cadastral (Ativa, Baixada...)"
+        },
+        {
+            "var": "{{cnpj.regime:{{input:CNPJ?}}}}",
+            "desc": "🏢 CNPJ → Regime tributário (Simples Nacional, Lucro Real, Lucro Presumido...)"
+        },
+        {
+            "var": "{{cnpj.simples:{{input:CNPJ?}}}}",
+            "desc": "🏢 CNPJ → Optante pelo Simples Nacional (Sim/Não)"
+        },
+        {
+            "var": "{{cnpj.mei:{{input:CNPJ?}}}}",
+            "desc": "🏢 CNPJ → Optante pelo MEI (Sim/Não)"
+        },
+        {
+            "var": "{{cnpj.porte:{{input:CNPJ?}}}}",
+            "desc": "🏢 CNPJ → Porte da empresa (ME, EPP, Demais)"
         },
         {
             "var": "{{cnpj.telefone:{{input:CNPJ?}}}}",
