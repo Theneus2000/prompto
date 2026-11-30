@@ -131,7 +131,7 @@ foreach ($file in $mdFiles) {
 # ------------------------------------------------------------ 3. JS syntax check
 $jsFiles = @(
     'content.js', 'popup.js', 'popup-drawers.js', 'popup.premium.js',
-    'dashboard.js', 'analytics.js', 'shared.js', 'locales.js', 'theme-boot.js', 'welcome.js',
+    'dashboard.js', 'analytics.js', 'shared.js', 'locales.js', 'theme-boot.js', 'welcome.js', 'smart-vars-panel.js',
     'src/background/index.js',
     'src/modules/FormulaWizard.js', 'src/modules/PromptFormatter.js'
 )

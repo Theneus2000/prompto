@@ -215,11 +215,66 @@ class PopupManager {
             { text: '{{cnpj.mei:{{input:CNPJ?}}}}', description: '🏢 CNPJ → Optante do MEI (Sim/Não)' },
             { text: '{{cnpj.porte:{{input:CNPJ?}}}}', description: '🏢 CNPJ → Porte (ME, EPP, Demais)' },
             { text: '{{cnpj.abertura:{{input:CNPJ?}}}}', description: '🏢 CNPJ → Data de abertura (DD/MM/AAAA)' },
+            { text: '{{cnpj.socios:{{input:CNPJ?}}}}', description: '🏛️ CNPJ → Sócios com qualificação (QSA)' },
+            { text: '{{cnpj.socios_nomes:{{input:CNPJ?}}}}', description: '🏛️ CNPJ → Só os nomes dos sócios' },
+            { text: '{{cnpj.administradores:{{input:CNPJ?}}}}', description: '🏛️ CNPJ → Administradores / diretores' },
+            { text: '{{cnpj.capital:{{input:CNPJ?}}}}', description: '🏛️ CNPJ → Capital social (R$)' },
+            { text: '{{cnpj.capital_extenso:{{input:CNPJ?}}}}', description: '🏛️ CNPJ → Capital social + extenso' },
+            { text: '{{cnpj.natureza:{{input:CNPJ?}}}}', description: '🏛️ CNPJ → Natureza jurídica (206-2 – Sociedade Empresária Limitada)' },
+            { text: '{{cnpj.data_situacao:{{input:CNPJ?}}}}', description: '🏛️ CNPJ → Data da situação cadastral' },
             { text: '{{cep:{{input:CEP?}}}}', description: '📮 Consulta CEP — retorna endereço completo' },
             { text: '{{cep.logradouro:{{input:CEP?}}}}', description: '📮 CEP → Logradouro' },
             { text: '{{cep.bairro:{{input:CEP?}}}}', description: '📮 CEP → Bairro' },
             { text: '{{cep.cidade:{{input:CEP?}}}}', description: '📮 CEP → Cidade' },
             { text: '{{cep.uf:{{input:CEP?}}}}', description: '📮 CEP → UF' },
+            { text: '{{cep.ibge:{{input:CEP?}}}}', description: '📮 CEP → Código IBGE do município' },
+            { text: '{{extenso:{{input:Valor}}}}', description: '✍️ Valor por extenso — mil e quinhentos reais' },
+            { text: '{{extenso:{{input:Valor}}|valor}}', description: '✍️ Valor + extenso — R$ 1.500,00 (mil e quinhentos reais)' },
+            { text: '{{extenso:{{input:Quantidade}}|numero}}', description: '✍️ Número por extenso, sem moeda — mil e quinhentos' },
+            { text: '{{extenso:{{input:Quantidade}}|feminino}}', description: '✍️ Número no feminino — duzentas (quotas, ações)' },
+            { text: '{{data_ata}}', description: '📜 Data de ata — Aos dezoito dias do mês de novembro do ano de dois mil e vinte e seis' },
+            { text: '{{data_ata:{{calendario:Data da reunião}}}}', description: '📜 Data de ata escolhida no calendário' },
+            { text: '{{data_por_extenso}}', description: '📜 Data por extenso — dezoito de novembro de dois mil e vinte e seis' },
+            { text: '{{diautil:5}}', description: '🗓️ 5º dia útil do mês atual (pagamento de salário)' },
+            { text: '{{diautil:5|proximo}}', description: '🗓️ 5º dia útil do mês seguinte' },
+            { text: '{{diautil:5|sabado}}', description: '🗓️ 5º dia útil contando sábado (critério trabalhista)' },
+            { text: '{{ultimo_dia_util}}', description: '🗓️ Último dia útil do mês atual' },
+            { text: '{{ultimo_dia_util:proximo}}', description: '🗓️ Último dia útil do mês seguinte' },
+            { text: '{{proximo_dia_util}}', description: '🗓️ Próximo dia útil depois de hoje' },
+            { text: '{{proximo_dia_util:{{calendario:Vencimento}}}}', description: '🗓️ Vencimento prorrogado — a data, se útil; senão o próximo dia útil' },
+            { text: '{{dia_util_anterior:{{calendario:Vencimento}}}}', description: '🗓️ Vencimento antecipado — a data, se útil; senão o dia útil anterior' },
+            { text: '{{dias_uteis:+15}}', description: '⏱️ Prazo de 15 dias úteis a partir de hoje' },
+            { text: '{{dias_uteis:{{calendario:Data inicial}}|+15}}', description: '⏱️ Prazo de 15 dias úteis a partir de uma data' },
+            { text: '{{feriado}}', description: '🎌 Nome do feriado nacional de hoje (vazio se não for feriado)' },
+            { text: '{{avisoprevio:{{calendario:Admissão}}|{{calendario:Data do aviso}}}}', description: '👥 Aviso prévio proporcional — 51 dias — de 19/11/2026 a 08/01/2027' },
+            { text: '{{avisoprevio:{{calendario:Admissão}}|{{calendario:Data do aviso}}|dias}}', description: '👥 Aviso prévio — só a quantidade de dias (30 + 3 por ano, até 90)' },
+            { text: '{{avisoprevio:{{calendario:Admissão}}|{{calendario:Data do aviso}}|termino}}', description: '👥 Aviso prévio — data de término' },
+            { text: '{{experiencia:{{calendario:Admissão}}}}', description: '👥 Contrato de experiência — fim dos 45 dias e da prorrogação (90)' },
+            { text: '{{experiencia:{{calendario:Admissão}}|45}}', description: '👥 Experiência — fim de um período de N dias (máx. 90)' },
+            { text: '{{ferias:{{calendario:Admissão}}}}', description: '🏖️ Férias — último período aquisitivo e data-limite de concessão' },
+            { text: '{{ferias:{{calendario:Admissão}}|limite}}', description: '🏖️ Férias — data-limite para conceder (depois disso, em dobro)' },
+            { text: '{{ferias:{{calendario:Admissão}}|aquisitivo}}', description: '🏖️ Férias — período aquisitivo em curso' },
+            { text: '{{ferias:{{calendario:Admissão}}|concessivo}}', description: '🏖️ Férias — período concessivo do último aquisitivo' },
+            { text: '{{tempo_casa:{{calendario:Admissão}}}}', description: '⏳ Tempo de casa — 3 anos, 4 meses e 12 dias' },
+            { text: '{{idade:{{calendario:Data de nascimento}}}}', description: '🎂 Idade em anos' },
+            { text: '{{nfe:{{input:Chave de acesso}}}}', description: '🧾 Chave NF-e/CT-e → modelo, número, série, emitente, UF e emissão' },
+            { text: '{{nfe:{{clipboard}}}}', description: '🧾 Lê a chave de acesso copiada' },
+            { text: '{{nfe:{{input:Chave de acesso}}|numero}}', description: '🧾 Chave → número da nota' },
+            { text: '{{nfe:{{input:Chave de acesso}}|cnpj}}', description: '🧾 Chave → CNPJ do emitente' },
+            { text: '{{nfe:{{input:Chave de acesso}}|valida}}', description: '🧾 Chave → dígito verificador confere? (Sim/Não)' },
+            { text: '{{salario_minimo}}', description: '📊 Salário mínimo vigente (R$ 1.621,00 em 2026)' },
+            { text: '{{teto_inss}}', description: '📊 Teto do INSS vigente' },
+            { text: '{{inss:{{input:Salário bruto}}}}', description: '📊 Desconto de INSS do empregado (tabela progressiva)' },
+            { text: '{{inss:{{input:Salário bruto}}|aliquota}}', description: '📊 Alíquota efetiva do INSS' },
+            { text: '{{irrf:{{input:Salário bruto}}}}', description: '📊 IRRF mensal (com a redução da Lei 15.270/2025)' },
+            { text: '{{irrf:{{input:Salário bruto}}|{{input:Dependentes}}|detalhe}}', description: '📊 IRRF com dependentes e memória de cálculo' },
+            { text: '{{simples:III|{{input:RBT12}}}}', description: '📊 Simples Nacional — faixa e alíquota efetiva (anexos I a V)' },
+            { text: '{{simples:III|{{input:RBT12}}|{{input:Faturamento do mês}}}}', description: '📊 Simples Nacional — DAS estimado do mês' },
+            { text: '{{vencimento:DAS}}', description: '📆 Vencimento do DAS da competência anterior (ajustado ao dia útil)' },
+            { text: '{{vencimento:FGTS}}', description: '📆 Vencimento do FGTS Digital (também INSS, IRRF, PIS, ESOCIAL)' },
+            { text: '{{vencimentos}}', description: '📆 Lista dos vencimentos do mês (competência anterior)' },
+            { text: '{{vencimentos:12/2026}}', description: '📆 Vencimentos de uma competência específica' },
+            { text: '{{tabelas_vigencia}}', description: '📊 Ano das tabelas em uso — avisa se estiverem desatualizadas' },
             { text: '\\n', description: this.t('sugg_newline') }
         ];
     }
@@ -1307,112 +1362,42 @@ class PopupManager {
     }
 
     async openSmartVariablesPicker() {
+        // Painel novo (smart-vars-panel.js + smart-vars.css): descreve-se o que vai
+        // escrever e ele sugere as variáveis. Catálogo: smart_variables.json.
+        const categorias = {
+            'tratamento': this.t('cat_tratamento') || '🤝 Tratamento',
+            'email_pessoas': this.t('cat_email_people') || '📧 Email & Pessoas',
+            'cores': this.t('cat_colors') || '🎨 Cores & Marcadores',
+            'cores_grifadas': this.t('cat_highlight_colors') || '🖌️ Cores de Fundo',
+            'datas_prazos': this.t('cat_dates_deadlines') || '📅 Datas & Prazos',
+            'documentos_prazos': '📜 Documentos & Prazos',
+            'rh_fiscal': '👥 RH & Fiscal',
+            'interativo': this.t('cat_interactive') || '🖱️ Interativo',
+            'contexto_web': this.t('cat_web_context') || '🌍 Contexto Web',
+            'logica_ia': this.t('cat_logic_ai') || '🧠 Lógica & IA',
+            'texto_estilo': this.t('cat_text_style') || '✏️ Texto & Estilo',
+            'forms_interativos': this.t('cat_forms') || '📝 Forms Interativos',
+            'meus_dados': this.t('cat_my_data') || '👤 Meus Dados',
+            'sociais': '🏢 Sociais',
+            'consultas': '💱 Cotação & Clima'
+        };
         try {
-            // Load smart variables data
-            const response = await fetch(chrome.runtime.getURL('smart_variables.json'));
-            if (!response.ok) throw new Error(`Failed to load variables: ${response.status}`);
-            const smartVars = await response.json();
-
-            // Create modal
-            const modal = document.createElement('div');
-            modal.className = 'smart-vars-modal';
-            modal.innerHTML = `
-                <div class="smart-vars-panel">
-                    <div class="smart-vars-header">
-                        <h3>${this.t('smart_vars_title') || '✨ Smart Variables Pack'}</h3>
-                        <button class="smart-vars-close">×</button>
-                    </div>
-                    <div class="smart-vars-tabs" id="smartVarsTabs"></div>
-                    <div class="smart-vars-content" id="smartVarsContent"></div>
-                </div>
-            `;
-
-            this.mount(modal);
-
-            // Populate tabs
-            const tabsContainer = modal.querySelector('#smartVarsTabs');
-            const contentContainer = modal.querySelector('#smartVarsContent');
-
-            const categories = {
-                'tratamento': this.t('cat_tratamento') || '🤝 Tratamento',
-                'email_pessoas': this.t('cat_email_people') || '📧 Email & Pessoas',
-                'cores': this.t('cat_colors') || '🎨 Cores & Marcadores',
-                'cores_grifadas': this.t('cat_highlight_colors') || '🖌️ Cores de Fundo',
-                'datas_prazos': this.t('cat_dates_deadlines') || '📅 Datas & Prazos',
-                'interativo': this.t('cat_interactive') || '🖱️ Interativo',
-                'contexto_web': this.t('cat_web_context') || '🌍 Contexto Web',
-                'logica_ia': this.t('cat_logic_ai') || '🧠 Lógica & IA',
-                'texto_estilo': this.t('cat_text_style') || '✏️ Texto & Estilo',
-                'forms_interativos': this.t('cat_forms') || '📝 Forms Interativos',
-                'meus_dados': this.t('cat_my_data') || '👤 Meus Dados',
-                'sociais': '🏢 Sociais',
-                'consultas': '💱 Cotação & Clima'
-            };
-
-            let firstCategory = true;
-            for (const [key, label] of Object.entries(categories)) {
-                const tab = document.createElement('button');
-                tab.className = 'smart-vars-tab' + (firstCategory ? ' active' : '');
-                tab.textContent = label;
-                tab.dataset.category = key;
-                tab.addEventListener('click', () => {
-                    // Update active tab
-                    modal.querySelectorAll('.smart-vars-tab').forEach(t => t.classList.remove('active'));
-                    tab.classList.add('active');
-                    // Show category content
-                    this.showSmartVarsCategory(key, smartVars[key], contentContainer);
-                });
-                tabsContainer.appendChild(tab);
-
-                if (firstCategory) {
-                    this.showSmartVarsCategory(key, smartVars[key], contentContainer);
-                    firstCategory = false;
-                }
-            }
-
-            // Close button
-            modal.querySelector('.smart-vars-close').addEventListener('click', () => modal.remove());
-            modal.addEventListener('click', (e) => {
-                if (e.target === modal) modal.remove();
-            });
-        } catch (error) {
-            console.error('Error opening smart variables:', error);
-            this.showAlert(this.t('msg_error') || 'Erro ao abrir variáveis.', 'error');
-        }
-    }
-
-    showSmartVarsCategory(category, variables, container) {
-        if (!variables) return;
-
-        container.innerHTML = `
-            <div class="smart-vars-grid">
-                ${variables.map(v => `
-                    <div class="smart-var-card" data-var="${v.var}">
-                        <div class="smart-var-name">${v.var}</div>
-                        <div class="smart-var-desc">${v.desc}</div>
-                    </div>
-                `).join('')}
-            </div>
-        `;
-
-        // Add click handlers
-        container.querySelectorAll('.smart-var-card').forEach(card => {
-            card.addEventListener('click', () => {
-                const varText = card.dataset.var;
-                if (window.insertVar) {
-                    window.insertVar(varText);
-                } else {
-                    // Fallback local
+            await window.PromptoVarsPanel.open({
+                categorias,
+                t: (k) => this.t(k),
+                inserir: async (varText) => {
+                    if (window.insertVar) return window.insertVar(varText);
                     if (this.quillEditor) {
                         const range = this.quillEditor.getSelection() || { index: this.quillEditor.getLength() };
                         this.quillEditor.insertText(range.index, varText);
                         this.quillEditor.setSelection(range.index + varText.length);
                     }
                 }
-                // Close modal
-                document.querySelector('.smart-vars-modal')?.remove();
             });
-        });
+        } catch (error) {
+            console.error('Error opening smart variables:', error);
+            this.showAlert(this.t('msg_error') || 'Erro ao abrir variáveis.', 'error');
+        }
     }
 
     async toggleExpander() {
@@ -2350,7 +2335,7 @@ class PopupManager {
         try {
             const tabs = await chrome.tabs.query({});
             tabs.forEach(tab => {
-                if (tab.id && !tab.url.startsWith('chrome')) {
+                if (tab.id && !(tab.url || '').startsWith('chrome')) {
                     chrome.tabs.sendMessage(tab.id, message).catch(() => { });
                 }
             });

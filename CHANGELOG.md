@@ -7,6 +7,51 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ---
 
+## [1.70] - 2026-11-19
+
+### ✨ Adicionado
+
+- **Variáveis de documentos e prazos** (nova aba **📜 Documentos & Prazos** no seletor). Tudo é calculado na própria extensão, sem rede, por `PromptoShared.processarVariaveisDocumentos()` no `shared.js`. O content script chama essa função antes das variáveis repetíveis.
+  - **Extenso**: `{{extenso:1.500,00}}` → "mil e quinhentos reais". Modos `|valor` ("R$ 1.500,00 (mil e quinhentos reais)"), `|numero` (sem moeda) e `|feminino` ("duzentas", para quotas e ações). Aceita `R$ 1.500,00`, `1500,5`, `1500.50` e `{{input:...}}`.
+  - **Datas por extenso**: `{{data_ata}}` → "Aos dezoito dias do mês de novembro do ano de dois mil e vinte e seis". `{{data_por_extenso}}` → "dezoito de novembro de dois mil e vinte e seis". As duas aceitam uma data, `{{input:...}}` ou `{{calendario:...}}`.
+  - **Dias úteis**: `{{diautil:5}}` (com as opções `|proximo`, `|anterior`, `|MM/AAAA` e `|sabado`), `{{ultimo_dia_util}}`, `{{proximo_dia_util}}`, `{{proximo_dia_util:DATA}}` (prorroga o vencimento), `{{dia_util_anterior:DATA}}` (antecipa), `{{dias_uteis:DATA|+15}}` / `{{dias_uteis:+15}}` e `{{feriado}}`.
+  - **Feriados nacionais calculados localmente** (`feriadosNacionais()`), no critério bancário/ANBIMA: os fixos de lei, Consciência Negra a partir de 2024, Carnaval (segunda e terça), Sexta-feira Santa e Corpus Christi, pela data da Páscoa. Feriados estaduais e municipais não entram.
+- **CNPJ societário**: `{{cnpj.socios}}`, `{{cnpj.socios_nomes}}`, `{{cnpj.administradores}}`, `{{cnpj.capital}}`, `{{cnpj.capital_extenso}}`, `{{cnpj.natureza}}` (com código, ex.: "206-2 – Sociedade Empresária Limitada") e `{{cnpj.data_situacao}}`. A consulta completa `{{cnpj:...}}` ganhou as linhas **Natureza Jurídica** e **Capital Social**. `PromptoShared.cnpjCampoSocietario()` lê os dois formatos do QSA e do capital: `QSA` com capital em texto no OpenCNPJ, `qsa` com capital numérico no Minha Receita e na BrasilAPI.
+- `{{cep.ibge}}`, que já funcionava, agora aparece nas sugestões e no catálogo.
+- **Variáveis de RH e fiscal** (nova aba **👥 RH & Fiscal**). São calculadas localmente por `PromptoShared._variavelRHFiscal()`, e as datas aceitam `DD/MM/AAAA`, `{{input:...}}` ou `{{calendario:...}}`.
+  - **Aviso prévio proporcional**: `{{avisoprevio:ADMISSÃO|DATA_DO_AVISO}}` → "51 dias — de 19/11/2026 a 08/01/2027". São 30 dias mais 3 por ano completo, até 90 (Lei 12.506/2011), e a contagem começa no dia seguinte ao aviso (Súmula 380 do TST). Campos `|dias`, `|inicio` e `|termino`.
+  - **Experiência**: `{{experiencia:ADMISSÃO}}` dá o fim dos 45 dias e da prorrogação até 90. `{{experiencia:ADMISSÃO|30}}` dá o fim de um período de N dias. O dia da admissão conta como o 1º.
+  - **Férias**: `{{ferias:ADMISSÃO}}` dá o último período aquisitivo completo e a data-limite de concessão. Campos `|aquisitivo` (o período em curso), `|concessivo` e `|limite`.
+  - **Tempo de casa e idade**: `{{tempo_casa:ADMISSÃO}}` → "7 anos, 8 meses e 9 dias", com uma data final opcional, e `{{idade:NASCIMENTO}}`.
+  - **Chave NF-e/NFC-e/CT-e/MDF-e**: `{{nfe:CHAVE}}` decompõe as 44 posições (modelo, número, série, CNPJ do emitente, UF e mês/ano de emissão) e confere o dígito verificador (mod 11), avisando quando ele não confere. Campos `|numero`, `|serie`, `|cnpj`, `|uf`, `|emissao`, `|modelo` e `|valida`. Já aceita o CNPJ alfanumérico.
+  - **Tabelas legais 2026** (`PromptoShared.TABELAS_LEGAIS`, um bloco único que deve ser atualizado todo ano):
+    - `{{salario_minimo}}` (R$ 1.621,00) e `{{teto_inss}}` (R$ 8.475,55).
+    - `{{inss:SALÁRIO}}`: progressivo por faixa, limitado ao teto (R$ 988,09). O campo `|aliquota` dá a alíquota efetiva.
+    - `{{irrf:SALÁRIO|DEPENDENTES|detalhe}}`: aplica o desconto simplificado ou o legal, o que for mais vantajoso, e a redução da Lei 15.270/2025. Até R$ 5.000 o imposto fica zerado, e a redução diminui até R$ 7.350.
+    - `{{tabelas_vigencia}}` avisa quando as tabelas são de um ano anterior ao atual.
+  - **Simples Nacional**: `{{simples:III|RBT12}}` dá a faixa e a alíquota efetiva dos anexos I a V (LC 155/2016). `{{simples:III|RBT12|FATURAMENTO}}` dá o DAS estimado do mês.
+  - **Vencimentos**: `{{vencimento:DAS}}` (também `FGTS`, `INSS`, `IRRF`, `PIS` e `ESOCIAL`) e `{{vencimentos}}`, que lista os do mês. A competência padrão é o mês anterior. A data é ajustada ao dia útil: o DAS é prorrogado e os demais são antecipados.
+  - **Compatibilidade**: um prompto antigo que use `{{idade:30}}` ou `{{ferias:...}}` como campo com valor padrão continua funcionando. Quando o argumento não é uma data ou uma chave, a variável passa adiante sem alteração.
+
+### 🎨 UI/UX
+
+- **Novo painel de variáveis inteligentes** (`smart-vars-panel.js` + `smart-vars.css`), compartilhado pelo popup e pelo dashboard. Substitui o quadro de abas antigo, que estava duplicado em `popup.js` e `dashboard.js` (`showSmartVarsCategory` foi removido).
+  - **Assistente que entende a descrição**: você conta o que vai escrever ("aviso prévio de um funcionário", "ata de reunião de sócios e o capital por extenso") e ele mostra o que entendeu ("Entendi: 🏛️ Societário · ✍️ Valores por extenso"). Depois ordena as variáveis e explica o motivo de cada sugestão. O motor é local, sem rede e sem IA externa: são 15 intenções (`INTENCOES`) com vocabulário de RH, fiscal, contábil e societário, mais busca sem acento e por prefixo. Trata casos como "DAS" (guia), que não é confundido com a preposição "das".
+  - **Prévia ao vivo**: variáveis que não fazem pergunta mostram o resultado no próprio cartão, por exemplo `{{data_ata}}` → "Aos dezenove dias do mês de novembro…".
+  - **Segue o tema ativo**: as cores do painel saem dos tokens do tema (`--bg`, `--surface-solid`, `--text`, `--primary`, `--accent`…) por `color-mix`, e os tons das abas vão de `primary` a `accent`. A paleta Seafoam → Abyss fica só como reserva. O contraste do texto foi medido em ≥ 4,5:1 nos 25 temas.
+  - **Animação**: aurora em movimento lento, um orbe que "respira" (e acelera enquanto pensa), uma onda de luz na caixa de texto, cartões que entram em cascata e um brilho ao inserir. Respeita `prefers-reduced-motion`.
+  - **Teclado**: ↑/↓ navegam, Enter insere e fecha, Shift+Enter (ou o botão **+**) insere e mantém o painel aberto, e Esc fecha. A busca usa o padrão combobox/listbox com `aria-activedescendant`.
+  - Ideias de descrição para começar, abas por categoria com a cor de cada uma (quebram em linhas, então todas as 16 ficam visíveis), e os textos da interface nos 6 idiomas (chaves `pv_*` em `locales.js`). Os arquivos novos entraram no `package-chrome-store.ps1` e no `check.ps1`.
+
+### 🔧 Corrigido
+
+- **Rejeição na Chrome Web Store (Uso de permissões, "Purple Potassium")**: a permissão `scripting` foi removida do `manifest.json`. Ela só era usada pelo `background.js` da raiz, que é código morto e não entra no pacote. `activeTab` também saiu, porque nenhum código a usava e as `host_permissions` (http/https) já cobrem o acesso às abas. Ficaram `storage`, `clipboardRead` (`{{clipboard}}` e colar no popup/dashboard), `contextMenus`, `alarms`, `downloads` e `offscreen` (backup geral do S360).
+- `notifyContentScripts()` (popup e dashboard) não quebra mais em abas sem URL exposta (`chrome://`, `edge://`): o `tab.url` `undefined` lançava erro e as abas seguintes não recebiam o aviso de recarregar os promptos.
+- **Janelas do popup abrindo "logo abaixo" do conteúdo**: as regras de `.smart-vars-modal`/`.smart-vars-panel` só existiam no `popup.css`, que o `popup.html` não carrega. Por isso o seletor de variáveis antigo, "Gerar com IA", o tour e as janelas de nível caíam como um bloco comum no fim da página. Agora o `popup.html` tem esses estilos, seguindo o tema. O painel novo também passou a se garantir sozinho: aplica a posição de sobreposição direto no elemento e injeta o `smart-vars.css` se a página não o tiver (por exemplo, um HTML antigo em cache).
+- Versão atualizada para 1.70
+
+---
+
 ## [1.65] - 2026-11-06
 
 ### ✨ Adicionado
@@ -550,4 +595,4 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ---
 
-*Última atualização: 06/11/2026 - v1.65*
+*Última atualização: 19/11/2026 - v1.70*

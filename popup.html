@@ -1357,7 +1357,58 @@
         .lvl-badge { font-size: 9px; border-radius: 3px; padding: 1px 5px; letter-spacing: 1px; font-family: monospace; }
         .lvl-badge--matrix { background: rgba(0,255,65,0.15); border: 1px solid rgba(0,255,65,0.4); color: #00ff41; }
         .lvl-badge--gold { background: rgba(255,215,0,0.12); border: 1px solid rgba(255,215,0,0.4); color: #FFD700; }
+
+        /* Janelas sobrepostas (Gerar com IA, tour, nível, escolhas). Antes só
+           existiam no popup.css, que o popup não carrega — por isso abriam
+           como um bloco comum no fim da página. */
+        .smart-vars-modal {
+            position: fixed;
+            inset: 0;
+            z-index: 9999;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            background: color-mix(in srgb, var(--bg) 70%, transparent);
+            backdrop-filter: blur(6px);
+            animation: popupModalIn 0.2s ease;
+        }
+        .smart-vars-panel {
+            width: 90%;
+            max-width: 640px;
+            max-height: calc(100vh - 40px);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            background: var(--surface-solid);
+            color: var(--text);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+        }
+        .smart-vars-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 16px 20px;
+            border-bottom: 1px solid var(--border);
+        }
+        .smart-vars-header h3 { margin: 0; font-size: 16px; color: var(--text); }
+        .smart-vars-close {
+            width: 32px;
+            height: 32px;
+            border: none;
+            border-radius: 6px;
+            background: none;
+            color: var(--text-muted);
+            font-size: 24px;
+            cursor: pointer;
+        }
+        .smart-vars-close:hover { background: color-mix(in srgb, var(--text) 10%, transparent); color: var(--text); }
+        .smart-vars-content { flex: 1; overflow-y: auto; padding: 20px; }
+        @keyframes popupModalIn { from { opacity: 0; } to { opacity: 1; } }
     </style>
+    <link href="smart-vars.css" rel="stylesheet">
     <link href="quill/quill.snow.css" rel="stylesheet">
     <script src="theme-boot.js"></script>
     <script src="locales.js"></script>
@@ -1722,6 +1773,7 @@
     <input type="checkbox" id="autoSwitchTheme" style="display: none;">
     <button id="agilsonToolbarTrigger" style="display: none;"></button>
 
+    <script src="smart-vars-panel.js"></script>
     <script src="popup-drawers.js"></script>
     <script src="popup.js"></script>
     <script src="popup.premium.js"></script>

@@ -137,6 +137,198 @@
             "desc": "Abre seletor para preencher a Terceira Data"
         }
     ],
+    "documentos_prazos": [
+        {
+            "var": "{{extenso:{{input:Valor}}}}",
+            "desc": "✍️ Valor por extenso — mil e quinhentos reais"
+        },
+        {
+            "var": "{{extenso:{{input:Valor}}|valor}}",
+            "desc": "✍️ Valor + extenso — R$ 1.500,00 (mil e quinhentos reais)"
+        },
+        {
+            "var": "{{extenso:{{input:Quantidade}}|numero}}",
+            "desc": "✍️ Número por extenso, sem moeda — mil e quinhentos"
+        },
+        {
+            "var": "{{extenso:{{input:Quantidade}}|feminino}}",
+            "desc": "✍️ Número no feminino — duzentas (quotas, ações)"
+        },
+        {
+            "var": "{{data_ata}}",
+            "desc": "📜 Data de ata — Aos dezoito dias do mês de novembro do ano de dois mil e vinte e seis"
+        },
+        {
+            "var": "{{data_ata:{{calendario:Data da reunião}}}}",
+            "desc": "📜 Data de ata escolhida no calendário"
+        },
+        {
+            "var": "{{data_por_extenso}}",
+            "desc": "📜 Data por extenso — dezoito de novembro de dois mil e vinte e seis"
+        },
+        {
+            "var": "{{diautil:5}}",
+            "desc": "🗓️ 5º dia útil do mês atual (pagamento de salário)"
+        },
+        {
+            "var": "{{diautil:5|proximo}}",
+            "desc": "🗓️ 5º dia útil do mês seguinte"
+        },
+        {
+            "var": "{{diautil:5|sabado}}",
+            "desc": "🗓️ 5º dia útil contando sábado (critério trabalhista)"
+        },
+        {
+            "var": "{{ultimo_dia_util}}",
+            "desc": "🗓️ Último dia útil do mês atual"
+        },
+        {
+            "var": "{{ultimo_dia_util:proximo}}",
+            "desc": "🗓️ Último dia útil do mês seguinte"
+        },
+        {
+            "var": "{{proximo_dia_util}}",
+            "desc": "🗓️ Próximo dia útil depois de hoje"
+        },
+        {
+            "var": "{{proximo_dia_util:{{calendario:Vencimento}}}}",
+            "desc": "🗓️ Vencimento prorrogado — a data, se útil; senão o próximo dia útil"
+        },
+        {
+            "var": "{{dia_util_anterior:{{calendario:Vencimento}}}}",
+            "desc": "🗓️ Vencimento antecipado — a data, se útil; senão o dia útil anterior"
+        },
+        {
+            "var": "{{dias_uteis:+15}}",
+            "desc": "⏱️ Prazo de 15 dias úteis a partir de hoje"
+        },
+        {
+            "var": "{{dias_uteis:{{calendario:Data inicial}}|+15}}",
+            "desc": "⏱️ Prazo de 15 dias úteis a partir de uma data"
+        },
+        {
+            "var": "{{feriado}}",
+            "desc": "🎌 Nome do feriado nacional de hoje (vazio se não for feriado)"
+        }
+    ],
+    "rh_fiscal": [
+        {
+            "var": "{{avisoprevio:{{calendario:Admissão}}|{{calendario:Data do aviso}}}}",
+            "desc": "👥 Aviso prévio proporcional — 51 dias — de 19/11/2026 a 08/01/2027"
+        },
+        {
+            "var": "{{avisoprevio:{{calendario:Admissão}}|{{calendario:Data do aviso}}|dias}}",
+            "desc": "👥 Aviso prévio — só a quantidade de dias (30 + 3 por ano, até 90)"
+        },
+        {
+            "var": "{{avisoprevio:{{calendario:Admissão}}|{{calendario:Data do aviso}}|termino}}",
+            "desc": "👥 Aviso prévio — data de término"
+        },
+        {
+            "var": "{{experiencia:{{calendario:Admissão}}}}",
+            "desc": "👥 Contrato de experiência — fim dos 45 dias e da prorrogação (90)"
+        },
+        {
+            "var": "{{experiencia:{{calendario:Admissão}}|45}}",
+            "desc": "👥 Experiência — fim de um período de N dias (máx. 90)"
+        },
+        {
+            "var": "{{ferias:{{calendario:Admissão}}}}",
+            "desc": "🏖️ Férias — último período aquisitivo e data-limite de concessão"
+        },
+        {
+            "var": "{{ferias:{{calendario:Admissão}}|limite}}",
+            "desc": "🏖️ Férias — data-limite para conceder (depois disso, em dobro)"
+        },
+        {
+            "var": "{{ferias:{{calendario:Admissão}}|aquisitivo}}",
+            "desc": "🏖️ Férias — período aquisitivo em curso"
+        },
+        {
+            "var": "{{ferias:{{calendario:Admissão}}|concessivo}}",
+            "desc": "🏖️ Férias — período concessivo do último aquisitivo"
+        },
+        {
+            "var": "{{tempo_casa:{{calendario:Admissão}}}}",
+            "desc": "⏳ Tempo de casa — 3 anos, 4 meses e 12 dias"
+        },
+        {
+            "var": "{{idade:{{calendario:Data de nascimento}}}}",
+            "desc": "🎂 Idade em anos"
+        },
+        {
+            "var": "{{nfe:{{input:Chave de acesso}}}}",
+            "desc": "🧾 Chave NF-e/CT-e → modelo, número, série, emitente, UF e emissão"
+        },
+        {
+            "var": "{{nfe:{{clipboard}}}}",
+            "desc": "🧾 Lê a chave de acesso copiada"
+        },
+        {
+            "var": "{{nfe:{{input:Chave de acesso}}|numero}}",
+            "desc": "🧾 Chave → número da nota"
+        },
+        {
+            "var": "{{nfe:{{input:Chave de acesso}}|cnpj}}",
+            "desc": "🧾 Chave → CNPJ do emitente"
+        },
+        {
+            "var": "{{nfe:{{input:Chave de acesso}}|valida}}",
+            "desc": "🧾 Chave → dígito verificador confere? (Sim/Não)"
+        },
+        {
+            "var": "{{salario_minimo}}",
+            "desc": "📊 Salário mínimo vigente (R$ 1.621,00 em 2026)"
+        },
+        {
+            "var": "{{teto_inss}}",
+            "desc": "📊 Teto do INSS vigente"
+        },
+        {
+            "var": "{{inss:{{input:Salário bruto}}}}",
+            "desc": "📊 Desconto de INSS do empregado (tabela progressiva)"
+        },
+        {
+            "var": "{{inss:{{input:Salário bruto}}|aliquota}}",
+            "desc": "📊 Alíquota efetiva do INSS"
+        },
+        {
+            "var": "{{irrf:{{input:Salário bruto}}}}",
+            "desc": "📊 IRRF mensal (com a redução da Lei 15.270/2025)"
+        },
+        {
+            "var": "{{irrf:{{input:Salário bruto}}|{{input:Dependentes}}|detalhe}}",
+            "desc": "📊 IRRF com dependentes e memória de cálculo"
+        },
+        {
+            "var": "{{simples:III|{{input:RBT12}}}}",
+            "desc": "📊 Simples Nacional — faixa e alíquota efetiva (anexos I a V)"
+        },
+        {
+            "var": "{{simples:III|{{input:RBT12}}|{{input:Faturamento do mês}}}}",
+            "desc": "📊 Simples Nacional — DAS estimado do mês"
+        },
+        {
+            "var": "{{vencimento:DAS}}",
+            "desc": "📆 Vencimento do DAS da competência anterior (ajustado ao dia útil)"
+        },
+        {
+            "var": "{{vencimento:FGTS}}",
+            "desc": "📆 Vencimento do FGTS Digital (também INSS, IRRF, PIS, ESOCIAL)"
+        },
+        {
+            "var": "{{vencimentos}}",
+            "desc": "📆 Lista dos vencimentos do mês (competência anterior)"
+        },
+        {
+            "var": "{{vencimentos:12/2026}}",
+            "desc": "📆 Vencimentos de uma competência específica"
+        },
+        {
+            "var": "{{tabelas_vigencia}}",
+            "desc": "📊 Ano das tabelas em uso — avisa se estiverem desatualizadas"
+        }
+    ],
     "interativo": [
         {
             "var": "{{input:Sua pergunta?}}",
@@ -475,6 +667,34 @@
             "desc": "🏢 CNPJ → Email"
         },
         {
+            "var": "{{cnpj.socios:{{input:CNPJ?}}}}",
+            "desc": "🏛️ CNPJ → Sócios com qualificação (QSA)"
+        },
+        {
+            "var": "{{cnpj.socios_nomes:{{input:CNPJ?}}}}",
+            "desc": "🏛️ CNPJ → Só os nomes dos sócios"
+        },
+        {
+            "var": "{{cnpj.administradores:{{input:CNPJ?}}}}",
+            "desc": "🏛️ CNPJ → Administradores / diretores"
+        },
+        {
+            "var": "{{cnpj.capital:{{input:CNPJ?}}}}",
+            "desc": "🏛️ CNPJ → Capital social (R$)"
+        },
+        {
+            "var": "{{cnpj.capital_extenso:{{input:CNPJ?}}}}",
+            "desc": "🏛️ CNPJ → Capital social + extenso"
+        },
+        {
+            "var": "{{cnpj.natureza:{{input:CNPJ?}}}}",
+            "desc": "🏛️ CNPJ → Natureza jurídica (206-2 – Sociedade Empresária Limitada)"
+        },
+        {
+            "var": "{{cnpj.data_situacao:{{input:CNPJ?}}}}",
+            "desc": "🏛️ CNPJ → Data da situação cadastral"
+        },
+        {
             "var": "{{cep:{{input:CEP?}}}}",
             "desc": "📮 Consulta CEP — retorna endereço completo (Logradouro, Bairro, Cidade/UF)"
         },
@@ -493,6 +713,10 @@
         {
             "var": "{{cep.uf:{{input:CEP?}}}}",
             "desc": "📮 CEP → UF (estado)"
+        },
+        {
+            "var": "{{cep.ibge:{{input:CEP?}}}}",
+            "desc": "📮 CEP → Código IBGE do município"
         }
     ],
     "consultas": [

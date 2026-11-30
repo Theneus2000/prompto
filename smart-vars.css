@@ -1,0 +1,547 @@
+/* ==========================================================================
+   Prompto — Painel de Variáveis Inteligentes (smart-vars-panel.js)
+   Segue o tema ativo: todas as cores derivam dos tokens que applyTheme()
+   grava no <html> (--bg, --surface-solid, --text, --text-muted, --primary,
+   --accent, --input-bg). Os valores após a vírgula (paleta Seafoam → Abyss)
+   são só reserva para quando não há tema aplicado.
+   Carregado por popup.html e dashboard.html.
+   ========================================================================== */
+
+.pv-overlay {
+    /* Base do tema */
+    --pv-bg: var(--bg, #0e1b2b);
+    --pv-surface: var(--surface-solid, #152c45);
+    --pv-text: var(--text, #e3ede7);
+    --pv-muted: color-mix(in srgb, var(--text-muted, #9fb8b0) 72%, var(--pv-text));
+    --pv-primary: var(--primary, #3b8b8f);
+    --pv-accent: var(--accent, #a6d6d4);
+    --pv-input: var(--input-bg, #0b1724);
+
+    /* Derivados */
+    --pv-line: color-mix(in srgb, var(--pv-text) 12%, transparent);
+    --pv-line-strong: color-mix(in srgb, var(--pv-primary) 45%, transparent);
+    --pv-tint: color-mix(in srgb, var(--pv-primary) 7%, var(--pv-surface));
+    --pv-tint-strong: color-mix(in srgb, var(--pv-primary) 14%, var(--pv-surface));
+    --pv-code: color-mix(in srgb, var(--pv-primary) 45%, var(--pv-text));
+    --pv-glow: color-mix(in srgb, var(--pv-primary) 35%, transparent);
+
+    /* Tons das abas: degradê entre primary e accent do tema */
+    --pv-tom1: var(--pv-primary);
+    --pv-tom2: color-mix(in srgb, var(--pv-primary) 70%, var(--pv-accent));
+    --pv-tom3: color-mix(in srgb, var(--pv-primary) 40%, var(--pv-accent));
+    --pv-tom4: var(--pv-accent);
+    --pv-tom5: color-mix(in srgb, var(--pv-accent) 60%, var(--pv-text));
+    --pv-tom6: color-mix(in srgb, var(--pv-primary) 55%, var(--pv-text));
+
+    --pv-ease: cubic-bezier(0.22, 1, 0.36, 1);
+    --pv-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+
+    position: fixed;
+    inset: 0;
+    z-index: 10000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    background: transparent;
+    backdrop-filter: blur(0px);
+    transition: background 0.35s var(--pv-ease), backdrop-filter 0.35s var(--pv-ease);
+    font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+    color: var(--pv-text);
+}
+
+.pv-overlay.pv-in {
+    background: color-mix(in srgb, var(--pv-bg) 62%, transparent);
+    backdrop-filter: blur(8px) saturate(1.1);
+}
+
+.pv-overlay.pv-saindo {
+    background: transparent;
+    backdrop-filter: blur(0px);
+}
+
+/* ── Painel ─────────────────────────────────────────────────────────── */
+
+.pv-panel {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    width: min(760px, 100%);
+    height: min(680px, calc(100vh - 48px));
+    display: flex;
+    flex-direction: column;
+    border-radius: 22px;
+    background: linear-gradient(165deg, var(--pv-tint-strong) 0%, var(--pv-surface) 55%, color-mix(in srgb, var(--pv-bg) 55%, var(--pv-surface)) 100%);
+    border: 1px solid var(--pv-line);
+    box-shadow:
+        0 40px 90px -24px rgba(0, 0, 0, 0.45),
+        0 0 0 1px color-mix(in srgb, var(--pv-primary) 10%, transparent),
+        inset 0 1px 0 color-mix(in srgb, var(--pv-text) 8%, transparent);
+    opacity: 0;
+    transform: translateY(24px) scale(0.965);
+    transition: opacity 0.38s var(--pv-ease), transform 0.5s var(--pv-spring);
+}
+
+.pv-in .pv-panel { opacity: 1; transform: none; }
+.pv-saindo .pv-panel {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+    transition: opacity 0.2s ease, transform 0.22s ease;
+}
+
+/* Aurora: três manchas das cores do tema derivando devagar */
+.pv-aurora {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    overflow: hidden;
+}
+
+.pv-aurora i {
+    position: absolute;
+    width: 420px;
+    height: 420px;
+    border-radius: 50%;
+    filter: blur(75px);
+    opacity: 0.26;
+    animation: pv-drift 18s ease-in-out infinite alternate;
+}
+
+.pv-aurora i:nth-child(1) { background: var(--pv-primary); top: -210px; left: -120px; }
+.pv-aurora i:nth-child(2) { background: var(--pv-accent); top: -160px; right: -170px; animation-duration: 23s; animation-delay: -6s; opacity: 0.22; }
+.pv-aurora i:nth-child(3) { background: var(--pv-tom3); bottom: -270px; left: 30%; animation-duration: 27s; animation-delay: -11s; opacity: 0.14; }
+
+@keyframes pv-drift {
+    0% { transform: translate(0, 0) scale(1); }
+    50% { transform: translate(60px, 30px) scale(1.12); }
+    100% { transform: translate(-40px, 50px) scale(0.94); }
+}
+
+/* ── Cabeçalho ──────────────────────────────────────────────────────── */
+
+.pv-head {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 22px 22px 6px;
+}
+
+.pv-orb {
+    position: relative;
+    flex: 0 0 auto;
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    background: conic-gradient(from 0deg, var(--pv-accent), var(--pv-tom2), var(--pv-primary), var(--pv-tom3), var(--pv-accent));
+    animation: pv-spin 9s linear infinite;
+    box-shadow: 0 0 24px var(--pv-glow);
+}
+
+.pv-orb span {
+    position: absolute;
+    inset: 5px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #fff 0%, var(--pv-accent) 26%, var(--pv-primary) 80%);
+    animation: pv-breathe 3.2s ease-in-out infinite;
+}
+
+.pv-panel:has(.pv-ask.pensando) .pv-orb { animation-duration: 1.6s; }
+
+@keyframes pv-spin { to { transform: rotate(360deg); } }
+@keyframes pv-breathe {
+    0%, 100% { transform: scale(0.92); opacity: 0.9; }
+    50% { transform: scale(1.02); opacity: 1; }
+}
+
+.pv-head-txt { flex: 1; min-width: 0; }
+
+.pv-head h3 {
+    margin: 0;
+    font-family: 'Outfit', 'Plus Jakarta Sans', sans-serif;
+    font-weight: 600;
+    font-size: 1.22rem;
+    letter-spacing: 0.01em;
+    color: var(--pv-text);
+}
+
+.pv-head p {
+    margin: 2px 0 0;
+    font-size: 0.82rem;
+    color: var(--pv-muted);
+}
+
+.pv-close {
+    flex: 0 0 auto;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: 1px solid var(--pv-line);
+    background: color-mix(in srgb, var(--pv-text) 5%, transparent);
+    color: var(--pv-text);
+    font-size: 1.3rem;
+    line-height: 1;
+    cursor: pointer;
+    transition: transform 0.25s var(--pv-spring), background 0.2s, border-color 0.2s;
+}
+
+.pv-close:hover { transform: rotate(90deg); background: color-mix(in srgb, var(--pv-primary) 18%, transparent); border-color: var(--pv-primary); }
+.pv-close:focus-visible { outline: 2px solid var(--pv-accent); outline-offset: 2px; }
+
+/* ── Pergunta ───────────────────────────────────────────────────────── */
+
+.pv-ask {
+    position: relative;
+    margin: 14px 22px 0;
+}
+
+.pv-input {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 15px 18px;
+    border-radius: 14px;
+    border: 1px solid var(--pv-line);
+    background: var(--pv-input);
+    color: var(--pv-text);
+    font: inherit;
+    font-size: 0.98rem;
+    outline: none;
+    transition: border-color 0.25s, box-shadow 0.3s var(--pv-ease);
+}
+
+.pv-input::placeholder { color: color-mix(in srgb, var(--pv-muted) 75%, transparent); }
+
+.pv-input:focus {
+    border-color: var(--pv-primary);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--pv-primary) 16%, transparent), 0 10px 30px -14px var(--pv-glow);
+}
+
+/* Onda: linha de luz na base da caixa enquanto o assistente "pensa" */
+.pv-wave {
+    position: absolute;
+    left: 14px;
+    right: 14px;
+    bottom: 0;
+    height: 2px;
+    border-radius: 2px;
+    background: linear-gradient(90deg, transparent, var(--pv-accent), var(--pv-primary), var(--pv-accent), transparent);
+    background-size: 200% 100%;
+    opacity: 0;
+    transform: scaleX(0.3);
+    transition: opacity 0.25s, transform 0.4s var(--pv-ease);
+}
+
+.pv-ask.pensando .pv-wave {
+    opacity: 1;
+    transform: scaleX(1);
+    animation: pv-wave 0.9s linear infinite;
+}
+
+@keyframes pv-wave { to { background-position: -200% 0; } }
+
+/* ── "Entendi" ──────────────────────────────────────────────────────── */
+
+.pv-mind {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    min-height: 30px;
+    padding: 10px 22px 0;
+    font-size: 0.78rem;
+}
+
+/* Sem "Entendi" ainda: não reserva espaço */
+.pv-mind:empty { min-height: 0; padding-top: 0; }
+
+.pv-mind-lbl { color: var(--pv-muted); margin-right: 2px; }
+
+.pv-chip {
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--pv-primary) 14%, transparent);
+    border: 1px solid var(--pv-line-strong);
+    color: var(--pv-text);
+    animation: pv-pop 0.4s var(--pv-spring) both;
+}
+
+.pv-chip:nth-child(3) { animation-delay: 0.06s; }
+.pv-chip:nth-child(4) { animation-delay: 0.12s; }
+
+@keyframes pv-pop {
+    from { opacity: 0; transform: translateY(4px) scale(0.85); }
+    to { opacity: 1; transform: none; }
+}
+
+/* ── Abas ───────────────────────────────────────────────────────────── */
+
+/* Quebra em linhas: com rolagem horizontal (sem barra visível) a maioria
+   das categorias ficava escondida fora do painel. */
+.pv-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    padding: 10px 22px 10px;
+}
+
+.pv-tab {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 9px;
+    font-size: 0.72rem !important;
+    border-radius: 999px;
+    border: 1px solid var(--pv-line);
+    background: color-mix(in srgb, var(--pv-text) 4%, transparent);
+    color: var(--pv-muted);
+    font: inherit;
+    font-size: 0.78rem;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: color 0.2s, background 0.25s, border-color 0.25s, transform 0.25s var(--pv-spring);
+}
+
+.pv-tab::before {
+    content: '';
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--tom);
+    box-shadow: 0 0 8px color-mix(in srgb, var(--tom) 70%, transparent);
+}
+
+.pv-tab:hover { color: var(--pv-text); border-color: color-mix(in srgb, var(--tom) 50%, transparent); transform: translateY(-1px); }
+.pv-tab:focus-visible { outline: 2px solid var(--pv-accent); outline-offset: 2px; }
+
+.pv-tab.on {
+    color: var(--pv-text);
+    background: color-mix(in srgb, var(--tom) 22%, var(--pv-surface));
+    border-color: var(--tom);
+    font-weight: 600;
+}
+
+/* ── Lista ──────────────────────────────────────────────────────────── */
+
+.pv-list {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 4px 16px 16px 22px;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    /* max-content: o cartão tem overflow:hidden (brilho), e sem isso a grade
+       espreme as linhas para caber na altura e corta o texto. */
+    grid-auto-rows: max-content;
+    align-content: start;
+    gap: 10px;
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--pv-primary) 40%, transparent) transparent;
+}
+
+.pv-card {
+    position: relative;
+    display: flex;
+    gap: 12px;
+    padding: 12px 12px 12px 14px;
+    border-radius: 14px;
+    background: var(--pv-tint);
+    border: 1px solid var(--pv-line);
+    cursor: pointer;
+    overflow: hidden;
+    animation: pv-rise 0.45s var(--pv-ease) both;
+    animation-delay: calc(var(--i) * 32ms);
+    transition: border-color 0.2s, transform 0.25s var(--pv-spring), box-shadow 0.25s, background 0.25s;
+}
+
+@keyframes pv-rise {
+    from { opacity: 0; transform: translateY(10px) scale(0.98); }
+    to { opacity: 1; transform: none; }
+}
+
+.pv-tone {
+    flex: 0 0 4px;
+    align-self: stretch;
+    border-radius: 4px;
+    background: var(--tom);
+    opacity: 0.9;
+}
+
+.pv-card.ativo,
+.pv-card:hover {
+    border-color: color-mix(in srgb, var(--tom) 70%, transparent);
+    background: var(--pv-tint-strong);
+    box-shadow: 0 12px 28px -16px color-mix(in srgb, var(--tom) 80%, transparent);
+    transform: translateY(-2px);
+}
+
+.pv-card-body {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.pv-var {
+    font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+    font-size: 0.8rem;
+    color: var(--pv-code);
+    word-break: break-all;
+}
+
+.pv-desc {
+    font-size: 0.8rem;
+    line-height: 1.4;
+    color: var(--pv-text);
+    opacity: 0.88;
+}
+
+.pv-why {
+    font-size: 0.7rem;
+    color: var(--pv-code);
+    opacity: 0.85;
+    letter-spacing: 0.01em;
+}
+
+.pv-prev {
+    max-height: 0;
+    opacity: 0;
+    overflow: hidden;
+    font-size: 0.74rem;
+    font-style: italic;
+    color: var(--pv-muted);
+    transition: max-height 0.35s var(--pv-ease), opacity 0.3s, margin 0.3s;
+}
+
+.pv-prev.on { max-height: 3.2em; opacity: 1; margin-top: 2px; }
+
+.pv-add {
+    flex: 0 0 auto;
+    align-self: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    border: 1px solid var(--pv-line);
+    background: var(--pv-input);
+    color: var(--pv-code);
+    font-size: 1.05rem;
+    line-height: 1;
+    cursor: pointer;
+    opacity: 0;
+    transform: scale(0.7);
+    transition: opacity 0.2s, transform 0.25s var(--pv-spring), background 0.2s, color 0.2s;
+}
+
+.pv-card:hover .pv-add,
+.pv-card.ativo .pv-add { opacity: 1; transform: none; }
+.pv-add:hover { background: var(--pv-primary); border-color: var(--pv-primary); color: #fff; }
+
+/* Inserida: brilho que atravessa o cartão */
+.pv-card.pv-ok::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(100deg, transparent 20%, color-mix(in srgb, var(--pv-accent) 35%, transparent) 50%, transparent 80%);
+    animation: pv-shine 0.6s var(--pv-ease) forwards;
+}
+
+.pv-card.pv-ok { border-color: var(--pv-accent); }
+
+@keyframes pv-shine {
+    from { transform: translateX(-100%); }
+    to { transform: translateX(100%); }
+}
+
+/* ── Vazio / ideias ─────────────────────────────────────────────────── */
+
+.pv-empty {
+    grid-column: 1 / -1;
+    padding: 26px 6px 10px;
+    text-align: center;
+    color: var(--pv-muted);
+    font-size: 0.86rem;
+    animation: pv-rise 0.5s var(--pv-ease) both;
+}
+
+.pv-empty p { margin: 0 0 12px; }
+.pv-hint { font-size: 0.78rem; opacity: 0.85; }
+
+.pv-ideas {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    max-width: 560px;
+    margin: 0 auto;
+}
+
+.pv-idea {
+    padding: 8px 14px;
+    border-radius: 999px;
+    border: 1px dashed var(--pv-line-strong);
+    background: color-mix(in srgb, var(--pv-text) 3%, transparent);
+    color: var(--pv-text);
+    font: inherit;
+    font-size: 0.8rem;
+    cursor: pointer;
+    animation: pv-pop 0.45s var(--pv-spring) both;
+    transition: background 0.2s, border-color 0.2s, transform 0.25s var(--pv-spring);
+}
+
+.pv-idea:nth-child(2) { animation-delay: 0.05s; }
+.pv-idea:nth-child(3) { animation-delay: 0.1s; }
+.pv-idea:nth-child(4) { animation-delay: 0.15s; }
+.pv-idea:nth-child(5) { animation-delay: 0.2s; }
+.pv-idea:nth-child(6) { animation-delay: 0.25s; }
+
+.pv-idea:hover {
+    background: color-mix(in srgb, var(--pv-primary) 15%, transparent);
+    border-style: solid;
+    border-color: var(--pv-primary);
+    transform: translateY(-2px);
+}
+
+.pv-idea:focus-visible { outline: 2px solid var(--pv-accent); outline-offset: 2px; }
+
+/* ── Rodapé ─────────────────────────────────────────────────────────── */
+
+.pv-foot {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 16px;
+    padding: 10px 22px 14px;
+    border-top: 1px solid var(--pv-line);
+    font-size: 0.7rem;
+    color: var(--pv-muted);
+}
+
+.pv-foot kbd {
+    display: inline-block;
+    min-width: 1.4em;
+    padding: 1px 5px;
+    margin-right: 2px;
+    border-radius: 5px;
+    border: 1px solid var(--pv-line);
+    background: var(--pv-input);
+    font: inherit;
+    font-size: 0.68rem;
+    text-align: center;
+    color: var(--pv-text);
+}
+
+/* ── Acessibilidade de movimento ────────────────────────────────────── */
+
+@media (prefers-reduced-motion: reduce) {
+    .pv-overlay, .pv-panel, .pv-card, .pv-chip, .pv-idea, .pv-empty, .pv-tab, .pv-add, .pv-close { transition: none !important; animation: none !important; }
+    .pv-aurora i, .pv-orb, .pv-orb span, .pv-ask.pensando .pv-wave { animation: none !important; }
+    .pv-panel { opacity: 1; transform: none; }
+}
+
+@media (max-width: 560px) {
+    .pv-overlay { padding: 10px; }
+    .pv-list { grid-template-columns: 1fr; padding-left: 14px; padding-right: 10px; }
+    .pv-head, .pv-mind, .pv-tabs, .pv-foot { padding-left: 14px; padding-right: 14px; }
+    .pv-ask { margin-left: 14px; margin-right: 14px; }
+    .pv-foot span:nth-child(3) { display: none; }
+}

@@ -1431,6 +1431,9 @@
             const regime = PromptoShared.cnpjRegime(d);
             const abertura = PromptoShared.cnpjAbertura(d);
             const enderecoCompleto = `${logradouro}, ${numero}${complemento} — ${bairro}, ${municipio}/${uf} — CEP: ${cep}`;
+            // Sócios, capital, natureza jurídica (shared.js)
+            const societario = PromptoShared.cnpjCampoSocietario(d, field);
+            if (societario !== null) return societario;
             switch (field) {
                 case 'razao': return razao;
                 case 'fantasia': return fantasia;
@@ -1459,6 +1462,7 @@
                         cnae ? `CNAE: ${cnae}` : '',
                         situacao ? `Situação: ${situacao}` : '',
                         abertura ? `Data de Abertura: ${abertura}` : '',
+                        ...PromptoShared.cnpjLinhasSocietarias(d),
                         `Regime Tributário: ${regime.regime}`,
                         regime.porte ? `Porte: ${regime.porte}` : '',
                         telefone ? `Telefone: ${telefone}` : '',
@@ -1523,6 +1527,8 @@
                 const regime = PromptoShared.cnpjRegime(d);
                 const abertura = PromptoShared.cnpjAbertura(d);
                 const enderecoCompleto = `${logradouro}, ${numero}${complemento} — ${bairro}, ${municipio}/${uf} — CEP: ${cep}`;
+                const societario = PromptoShared.cnpjCampoSocietario(d, field);
+                if (societario !== null) return societario;
 
                 switch (field) {
                     case 'razao': return razao;
@@ -1555,6 +1561,7 @@
                             cnae ? `CNAE: ${cnae}` : '',
                             situacao ? `Situação: ${situacao}` : '',
                             abertura ? `Data de Abertura: ${abertura}` : '',
+                            ...PromptoShared.cnpjLinhasSocietarias(d),
                             `Regime Tributário: ${regime.regime}`,
                             regime.porte ? `Porte: ${regime.porte}` : '',
                             telefone ? `Telefone: ${telefone}` : '',
@@ -2177,6 +2184,14 @@
                 }
 
                 return result ? trueBlock : '';
+            });
+
+            // 2.9 Documentos e prazos (extenso, data de ata, dias úteis, feriados).
+            // Precisa rodar ANTES das repetíveis, que capturariam {{nome:valor}}.
+            content = await PromptoShared.processarVariaveisDocumentos(content, {
+                pedirTexto: (label, placeholder) => this._showTextInputDialog(label, placeholder),
+                pedirData: (label) => this.showCalendarModal(label),
+                escapar: (s) => this.escapeHtml(s)
             });
 
             // 3. Variáveis Repetíveis: {{data:valor}} e {{=data}}

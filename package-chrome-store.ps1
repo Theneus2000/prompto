@@ -28,6 +28,8 @@ $includeFiles = @(
     "popup.html",
     "popup.js",
     "popup-drawers.js",
+    "smart-vars-panel.js",
+    "smart-vars.css",
     "popup.premium.js",
     "dashboard.html",
     "dashboard.js",

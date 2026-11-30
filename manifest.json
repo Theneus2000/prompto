@@ -1,13 +1,11 @@
 {
   "manifest_version": 3,
   "name": "__MSG_extensionName__",
-  "version": "1.65",
+  "version": "1.70",
   "description": "__MSG_extensionDescription__",
   "default_locale": "pt_BR",
   "permissions": [
     "storage",
-    "activeTab",
-    "scripting",
     "clipboardRead",
     "contextMenus",
     "alarms",
