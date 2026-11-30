@@ -92,7 +92,7 @@ The README's "modular architecture" is **mostly not wired in**. Live entrypoints
 
 ## Version
 
-- `manifest.json` `version` (1.70) is the source of truth. Keep the README badge, the CHANGELOG entry and the CHANGELOG footer line (`*Última atualização: DD/MM/YYYY - vX.YZ*`) in sync when bumping.
+- `manifest.json` `version` (1.71) is the source of truth. Keep the README badge, the CHANGELOG entry and the CHANGELOG footer line (`*Última atualização: DD/MM/YYYY - vX.YZ*`) in sync when bumping.
 
 ## Extension behavior quirks
 

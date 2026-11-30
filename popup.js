@@ -1818,7 +1818,7 @@ class PopupManager {
             pinBtn.style.cursor = 'pointer';
             pinBtn.style.fontSize = '14px';
             pinBtn.style.opacity = dqeData.pinned ? '1' : '0.2';
-            pinBtn.style.transition = 'all 0.2s';
+            pinBtn.style.transition = 'opacity 0.2s, transform 0.2s';
             pinBtn.innerHTML = '📌';
             pinBtn.title = dqeData.pinned ? this.t('btn_unpin') : this.t('btn_pin');
             pinBtn.setAttribute('data-action', 'pin');
@@ -2494,7 +2494,7 @@ class PopupManager {
                                    font-weight: 700; font-size: 14px; cursor: pointer;
                                    box-shadow: 0 0 30px oklch(80% 0.22 85 / 0.6);
                                    font-family: 'Outfit', sans-serif;
-                                   transition: all 0.3s ease;">
+                                   transition: 0.3s ease; transition-property: color, background-color, border-color, box-shadow, transform, opacity, filter, fill, stroke;">
                         INCRÍVEL! 🚀
                     </button>
                 </div>
@@ -2582,7 +2582,8 @@ class PopupManager {
                 text-align: center;
                 box-shadow: 0 40px 100px -20px rgba(0,0,0,0.8), 0 0 40px ${glowColor};
                 transform: scale(0.8) translateY(20px);
-                transition: all 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+                transition: 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+                transition-property: color, background-color, border-color, box-shadow, transform, opacity, filter, fill, stroke;
             ">
                 <!-- Top Light Beam -->
                 <div style="position: absolute; top: -100px; left: 50%; transform: translateX(-50%); width: 200px; height: 200px; background: ${accentColor}; filter: blur(80px); opacity: 0.3; pointer-events: none;"></div>
@@ -2643,7 +2644,8 @@ class PopupManager {
                     font-family: 'Outfit', sans-serif;
                     font-size: 16px;
                     cursor: pointer;
-                    transition: all 0.3s ease;
+                    transition: 0.3s ease;
+                    transition-property: color, background-color, border-color, box-shadow, transform, opacity, filter, fill, stroke;
                     box-shadow: 0 10px 25px -5px ${glowColor};
                     position: relative;
                     overflow: hidden;
@@ -3076,7 +3078,8 @@ class PopupManager {
             z-index: 10000;
             box-shadow: var(--shadow-premium);
             opacity: 0;
-            transition: all 0.4s var(--ease);
+            transition: 0.4s var(--ease);
+            transition-property: color, background-color, border-color, box-shadow, transform, opacity, filter, fill, stroke;
             max-width: 400px;
             text-align: center;
             display: flex;

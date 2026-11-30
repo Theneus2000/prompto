@@ -79,7 +79,8 @@
   color: #e2e8f0;
   font-size: 14px;
   font-family: inherit;
-  transition: all 0.2s;
+  transition: 0.2s;
+  transition-property: color, background-color, border-color, box-shadow, transform, opacity, filter, fill, stroke;
   box-sizing: border-box;
 }
 
@@ -113,7 +114,8 @@
   border-radius: 10px;
   color: rgba(255, 255, 255, 0.5);
   cursor: pointer;
-  transition: all 0.2s;
+  transition: 0.2s;
+  transition-property: color, background-color, border-color, box-shadow, transform, opacity, filter, fill, stroke;
 }
 
 .s360-header-btn:hover {
@@ -132,7 +134,8 @@
   border-radius: 10px;
   color: #00F2FE;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: 0.2s;
+  transition-property: color, background-color, border-color, box-shadow, transform, opacity, filter, fill, stroke;
 }
 
 .s360-avatar:hover {
@@ -174,7 +177,8 @@
   border: 1px solid rgba(255, 255, 255, 0.06);
   border-radius: 12px;
   cursor: pointer;
-  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  transition-property: color, background-color, border-color, box-shadow, transform, opacity, filter, fill, stroke;
   text-decoration: none;
   color: inherit;
 }
@@ -201,7 +205,8 @@
   border-radius: 10px;
   font-size: 20px;
   flex-shrink: 0;
-  transition: all 0.25s;
+  transition: 0.25s;
+  transition-property: color, background-color, border-color, box-shadow, transform, opacity, filter, fill, stroke;
 }
 
 .s360-tool-card.ativo .s360-tool-card-icon {
@@ -322,7 +327,8 @@
   font-size: 13px;
   font-weight: 600;
   color: rgba(255, 255, 255, 0.4);
-  transition: all 0.25s;
+  transition: 0.25s;
+  transition-property: color, background-color, border-color, box-shadow, transform, opacity, filter, fill, stroke;
 }
 
 .mesclador-step span {
@@ -435,7 +441,8 @@
   font-family: inherit;
   cursor: pointer;
   border: none;
-  transition: all 0.2s;
+  transition: 0.2s;
+  transition-property: color, background-color, border-color, box-shadow, transform, opacity, filter, fill, stroke;
   text-decoration: none;
 }
 
@@ -474,7 +481,8 @@
   padding: 40px 20px;
   text-align: center;
   cursor: pointer;
-  transition: all 0.25s;
+  transition: 0.25s;
+  transition-property: color, background-color, border-color, box-shadow, transform, opacity, filter, fill, stroke;
 }
 
 .mesclador-dropzone:hover {
@@ -522,7 +530,8 @@
   background: rgba(255, 255, 255, 0.04);
   border: 1px solid rgba(255, 255, 255, 0.06);
   border-radius: 8px;
-  transition: all 0.15s;
+  transition: 0.15s;
+  transition-property: color, background-color, border-color, box-shadow, transform, opacity, filter, fill, stroke;
 }
 
 .mesclador-fileitem--dragging {
@@ -576,7 +585,8 @@
   font-size: 14px;
   padding: 4px 8px;
   border-radius: 6px;
-  transition: all 0.15s;
+  transition: 0.15s;
+  transition-property: color, background-color, border-color, box-shadow, transform, opacity, filter, fill, stroke;
   flex-shrink: 0;
 }
 
@@ -699,7 +709,8 @@
   z-index: 9999;
   transform: translateY(20px);
   opacity: 0;
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  transition-property: color, background-color, border-color, box-shadow, transform, opacity, filter, fill, stroke;
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
 }
@@ -1799,7 +1810,8 @@
   color: #04121a;
   background: linear-gradient(135deg, #00f2fe, #4facfe);
   box-shadow: 0 4px 12px rgba(0, 242, 254, 0.25);
-  transition: all 0.2s ease;
+  transition: 0.2s ease;
+  transition-property: color, background-color, border-color, box-shadow, transform, opacity, filter, fill, stroke;
 }
 
 .confirm-overlay .backup-sel-confirm:hover {

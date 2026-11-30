@@ -2547,13 +2547,13 @@
                                 <button type="button" id="form-cancel"
                                     style="flex: 1; padding: 12px; border: 1px solid var(--border, #444);
                                            border-radius: 8px; background: transparent; color: var(--text, #ccc);
-                                           cursor: pointer; font-size: 14px; font-weight: 500; transition: all 0.2s;">
+                                           cursor: pointer; font-size: 14px; font-weight: 500; transition: 0.2s; transition-property: color, background-color, border-color, box-shadow, transform, opacity, filter, fill, stroke;">
                                     Cancelar
                                 </button>
                                 <button type="submit"
                                     style="flex: 1; padding: 12px; border: none; border-radius: 8px;
                                            background: var(--primary, #e94560); color: white; cursor: pointer;
-                                           font-size: 14px; font-weight: 600; transition: all 0.2s;">
+                                           font-size: 14px; font-weight: 600; transition: 0.2s; transition-property: color, background-color, border-color, box-shadow, transform, opacity, filter, fill, stroke;">
                                     Inserir
                                 </button>
                             </div>
@@ -2896,7 +2896,7 @@
                     overflow-y: auto;
                     padding: 8px;
                     display: none;
-                    animation: slideUpFade 0.2s ease-out;
+                    /* Sem animação: o picker abre a cada gatilho digitado. */
                 }
 
                 @keyframes slideUpFade {
@@ -2928,7 +2928,7 @@
                     display: flex;
                     flex-direction: column;
                     gap: 4px;
-                    transition: all 0.2s cubic-bezier(0.25, 1, 0.5, 1);
+                    transition: background-color 80ms ease, border-color 80ms ease;
                     border: 1px solid transparent;
                     margin-bottom: 2px;
                 }
@@ -3032,7 +3032,8 @@
                     color: white;
                     font-size: 14px;
                     outline: none;
-                    transition: all 0.2s;
+                    transition: 0.2s;
+                    transition-property: color, background-color, border-color, box-shadow, transform, opacity, filter, fill, stroke;
                 }
 
                 input:focus, select:focus {
@@ -3062,7 +3063,8 @@
                     font-weight: 600;
                     font-size: 13px;
                     cursor: pointer;
-                    transition: all 0.2s;
+                    transition: 0.2s;
+                    transition-property: color, background-color, border-color, box-shadow, transform, opacity, filter, fill, stroke;
                 }
 
                 .btn-confirm {
@@ -3213,7 +3215,8 @@
                     justify-content: center;
                     cursor: pointer;
                     border-radius: 50%;
-                    transition: all 0.2s;
+                    transition: 0.2s;
+                    transition-property: color, background-color, border-color, box-shadow, transform, opacity, filter, fill, stroke;
                 }
 
                 .calendar-day:hover:not(.empty) {
@@ -3360,7 +3363,8 @@
                         background: var(--surface, #252540);
                         border-radius: 8px;
                         cursor: pointer;
-                        transition: all 0.2s;
+                        transition: 0.2s;
+                        transition-property: color, background-color, border-color, box-shadow, transform, opacity, filter, fill, stroke;
                     }
                     #prompto-quick-assistant .assistant-item:hover {
                         background: var(--primary, #6c5ce7);
@@ -3523,7 +3527,7 @@
                         padding: 12vh 16px 16px;
                         background: rgba(5, 5, 10, 0.45);
                         -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
-                        animation: bangFade 0.16s ease-out;
+                        /* Sem animação de entrada: aberta por Ctrl+Space dezenas de vezes por dia. */
                     }
                     #prompto-bang-bar .bang-panel {
                         width: min(560px, 100%);
@@ -3536,12 +3540,6 @@
                         box-shadow: var(--shadow-lg, 0 20px 50px -12px rgba(0,0,0,0.5));
                         color: var(--text, #F7FAFC);
                         overflow: hidden;
-                        animation: bangRise 0.18s cubic-bezier(0.25, 1, 0.5, 1);
-                    }
-                    @keyframes bangFade { from { opacity: 0; } to { opacity: 1; } }
-                    @keyframes bangRise {
-                        from { opacity: 0; transform: translateY(-8px) scale(0.99); }
-                        to { opacity: 1; transform: none; }
                     }
 
                     #prompto-bang-bar .bang-brand {
@@ -3664,7 +3662,6 @@
                     }
 
                     @media (prefers-reduced-motion: reduce) {
-                        #prompto-bang-bar, #prompto-bang-bar .bang-panel { animation: none !important; }
                         #prompto-bang-bar .bang-item { transition: none !important; }
                     }
                 </style>
@@ -5085,7 +5082,7 @@
 
                 if (Math.abs(deltaX) > 100) {
                     // Swipe suficiente para fechar
-                    toast.style.transition = 'all 0.3s ease';
+                    toast.style.transition = 'transform 0.3s ease, opacity 0.3s ease';
                     toast.style.transform = `translateX(${deltaX > 0 ? 300 : -300}px)`;
                     toast.style.opacity = '0';
                     setTimeout(() => {
@@ -5094,7 +5091,7 @@
                     }, 300);
                 } else {
                     // Voltar à posição original
-                    toast.style.transition = 'all 0.3s ease';
+                    toast.style.transition = 'transform 0.3s ease, opacity 0.3s ease';
                     toast.style.transform = '';
                     toast.style.opacity = '';
                     setTimeout(() => {
@@ -5256,7 +5253,8 @@
                         font-size: 16px;
                         cursor: pointer;
                         border-radius: 6px;
-                        transition: all 0.15s ease;
+                        transition: 0.15s ease;
+                        transition-property: color, background-color, border-color, box-shadow, transform, opacity, filter, fill, stroke;
                         margin-top: -2px;
                     }
                     .smt-close:hover {
@@ -5730,7 +5728,8 @@
                     text-align: center;
                     box-shadow: 0 40px 100px -20px rgba(0,0,0,0.8), 0 0 40px ${glowColor};
                     transform: scale(0.8) translateY(20px);
-                    transition: all 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+                    transition: 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+                    transition-property: color, background-color, border-color, box-shadow, transform, opacity, filter, fill, stroke;
                     color: white;
                 ">
                     <!-- Top Light Beam -->
@@ -5792,7 +5791,8 @@
                         font-family: var(--font-display);
                         font-size: 16px;
                         cursor: pointer;
-                        transition: all 0.3s ease;
+                        transition: 0.3s ease;
+                        transition-property: color, background-color, border-color, box-shadow, transform, opacity, filter, fill, stroke;
                         box-shadow: 0 10px 25px -5px ${glowColor};
                         position: relative;
                         overflow: hidden;

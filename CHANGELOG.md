@@ -7,6 +7,16 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ---
 
+## [1.71] - 2026-11-30
+
+### 🎨 Alterado
+
+- **Barra de bangs sem animação de abertura.** Ela é aberta por `Ctrl+Space` muitas vezes por dia, então agora aparece instantaneamente, sem o fade e a subida.
+- **Picker de autocomplete sem animação.** O `slideUpFade` reiniciava a cada gatilho digitado. A troca de item selecionado ficou em 80ms (`background-color`/`border-color`) para acompanhar as setas sem atraso.
+- **Fim do `transition: all`.** As 114 ocorrências no popup, dashboard, analytics, welcome, S360, carimbos e content script passaram a animar só propriedades que não causam layout (`color`, `background-color`, `border-color`, `box-shadow`, `transform`, `opacity`, `filter`, `fill`, `stroke`).
+
+---
+
 ## [1.70] - 2026-11-19
 
 ### ✨ Adicionado
@@ -595,4 +605,4 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ---
 
-*Última atualização: 19/11/2026 - v1.70*
+*Última atualização: 30/11/2026 - v1.71*

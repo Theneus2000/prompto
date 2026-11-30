@@ -2281,7 +2281,7 @@ class PopupManager {
             pinBtn.style.cursor = 'pointer';
             pinBtn.style.fontSize = '14px';
             pinBtn.style.opacity = dqeData.pinned ? '1' : '0.2';
-            pinBtn.style.transition = 'all 0.2s';
+            pinBtn.style.transition = 'opacity 0.2s, transform 0.2s';
             pinBtn.innerHTML = '📌';
             pinBtn.title = dqeData.pinned ? this.t('btn_unpin') : this.t('btn_pin');
             pinBtn.onclick = (e) => {
@@ -2750,7 +2750,8 @@ class PopupManager {
                 text-align: center;
                 box-shadow: 0 40px 100px -20px rgba(0,0,0,0.8), 0 0 40px ${glowColor};
                 transform: scale(0.8) translateY(20px);
-                transition: all 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+                transition: 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+                transition-property: color, background-color, border-color, box-shadow, transform, opacity, filter, fill, stroke;
             ">
                 <!-- Top Light Beam -->
                 <div style="position: absolute; top: -100px; left: 50%; transform: translateX(-50%); width: 200px; height: 200px; background: ${accentColor}; filter: blur(80px); opacity: 0.3; pointer-events: none;"></div>
@@ -2811,7 +2812,8 @@ class PopupManager {
                     font-family: 'Outfit', sans-serif;
                     font-size: 16px;
                     cursor: pointer;
-                    transition: all 0.3s ease;
+                    transition: 0.3s ease;
+                    transition-property: color, background-color, border-color, box-shadow, transform, opacity, filter, fill, stroke;
                     box-shadow: 0 10px 25px -5px ${glowColor};
                     position: relative;
                     overflow: hidden;
@@ -3082,7 +3084,8 @@ class PopupManager {
                 box-shadow:0 0 60px rgba(0,255,65,0.3), inset 0 0 60px rgba(0,255,65,0.03);
                 opacity:0;
                 transform:scale(0.9);
-                transition: all 0.8s cubic-bezier(0.34,1.56,0.64,1);
+                transition: 0.8s cubic-bezier(0.34,1.56,0.64,1);
+                transition-property: color, background-color, border-color, box-shadow, transform, opacity, filter, fill, stroke;
             ">
                 <!-- Scan line effect -->
                 <div style="position:absolute;inset:0;border-radius:4px;overflow:hidden;pointer-events:none;">
@@ -3146,7 +3149,8 @@ class PopupManager {
                     font-size:14px;font-weight:700;
                     letter-spacing:3px;
                     cursor:pointer;
-                    transition: all 0.3s ease;
+                    transition: 0.3s ease;
+                    transition-property: color, background-color, border-color, box-shadow, transform, opacity, filter, fill, stroke;
                     text-transform:uppercase;
                 " onmouseover="this.style.background='rgba(0,255,65,0.15)';this.style.boxShadow='0 0 20px rgba(0,255,65,0.4)'"
                    onmouseout="this.style.background='transparent';this.style.boxShadow='none'">
@@ -3248,7 +3252,8 @@ class PopupManager {
                 box-shadow:0 0 80px rgba(255,215,0,0.2), 0 0 160px rgba(120,60,255,0.15), inset 0 0 80px rgba(255,215,0,0.03);
                 opacity:0;
                 transform:scale(0.85) translateY(30px);
-                transition: all 1s cubic-bezier(0.34,1.56,0.64,1);
+                transition: 1s cubic-bezier(0.34,1.56,0.64,1);
+                transition-property: color, background-color, border-color, box-shadow, transform, opacity, filter, fill, stroke;
             ">
                 <!-- Portal ring -->
                 <div style="position:absolute;inset:0;border-radius:20px;overflow:hidden;pointer-events:none;">
@@ -3311,7 +3316,8 @@ class PopupManager {
                     font-family:'Georgia',serif;
                     font-size:15px;font-weight:700;
                     letter-spacing:2px;cursor:pointer;
-                    transition: all 0.3s ease;
+                    transition: 0.3s ease;
+                    transition-property: color, background-color, border-color, box-shadow, transform, opacity, filter, fill, stroke;
                 " onmouseover="this.style.background='rgba(255,215,0,0.2)';this.style.boxShadow='0 0 30px rgba(255,215,0,0.3)'"
                    onmouseout="this.style.background='linear-gradient(135deg,rgba(255,215,0,0.15),rgba(180,120,255,0.1))';this.style.boxShadow='none'">
                     ✦ Dominar o Tempo ✦
@@ -3825,7 +3831,8 @@ class PopupManager {
             z-index: 10000;
             box-shadow: var(--shadow-premium);
             opacity: 0;
-            transition: all 0.4s var(--ease);
+            transition: 0.4s var(--ease);
+            transition-property: color, background-color, border-color, box-shadow, transform, opacity, filter, fill, stroke;
             max-width: 400px;
             text-align: center;
             display: flex;
