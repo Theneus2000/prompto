@@ -882,6 +882,13 @@ class PopupManager {
             });
         }
 
+        const lembretesBtn = document.getElementById('lembretesBtn');
+        if (lembretesBtn) {
+            lembretesBtn.addEventListener('click', () => {
+                chrome.tabs.create({ url: chrome.runtime.getURL('src/lembretes/lembretes.html') });
+            });
+        }
+
         const s360Btn = document.getElementById('s360Btn');
         if (s360Btn) {
             s360Btn.addEventListener('click', () => {
@@ -1429,6 +1436,8 @@ class PopupManager {
         const newGroupInput = document.getElementById('newGroup');
         if (newGroupInput) {
             newGroupInput.addEventListener('input', () => this.scheduleDraftSave());
+            // O <datalist> não abre no popup de extensão: lista própria de grupos.
+            PromptoShared.sugestoesDeGrupo(newGroupInput, () => this.getUniqueGroups());
         }
     }
 
@@ -4015,6 +4024,7 @@ window._showSocialInputDialog = function (label, placeholder) {
 const EMOJI_DATA = {
     recent: { n: 'Recentes', i: '🕐', e: [] },
     escritorio: { n: 'Escritório', i: '💼', e: ['📁', '📂', '🗂️', '🗄️', '🗃️', '📄', '📑', '📋', '📝', '📎', '📌', '✂️', '📏', '🖋️', '✏️', '🗑️', '📧', '📥', '📤', '📞', '📠', '📣', '🔔', '💬', '📅', '🗓️', '⏰', '⏳', '⏱️', '🕐', '💼', '🧑💼', '👔', '🏢', '🤝', '📈', '📉', '📊', '💰', '💳', '⚖️', '🏆', '🎯', '💡', '🚀', '✅', '☕', '🔑', '🖥️', '💻', '⌨️', '🖨️', '🧰', '⚙️'] },
+    animados: { n: 'Animados', i: '🎬', e: PromptoShared.EMOJIS_ANIMADOS },
     faces: { n: 'Carinhas', i: '😊', e: ['😀', '😃', '😄', '😁', '😆', '😅', '😂', '🤣', '😊', '😇', '🙂', '🙃', '😉', '😌', '😍', '🥰', '😘', '😗', '😙', '😚', '😋', '😛', '😝', '😜', '🤪', '🤨', '🧐', '🤓', '😎', '🤩', '🥳', '😏', '😒', '😞', '😔', '😟', '😕', '🙁', '☹️', '😣', '😖', '😫', '😩', '🥺', '😢', '😭', '😤', '😠', '😡', '🤬', '🤯', '😳', '🥵', '🥶', '😱', '😨', '😰', '😥', '😓', '🤗', '🤔', '🤭', '🤫', '🤥', '😶', '😐', '😑', '😬', '🙄', '😯', '😦', '😧', '😮', '😲', '🥱', '😴', '🤤', '😪', '😵', '🤐', '🥴', '🤢', '🤮', '🤧', '😷', '🤒', '🤕', '🤑', '🤠', '😈', '👿', '👹', '👺', '🤡', '💩', '👻', '💀', '☠️', '👽', '👾', '🤖', '🎃', '😺', '😸', '😹', '😻', '😼', '😽', '🙀', '😿', '😾'] },
     hearts: { n: 'Corações', i: '❤️', e: ['❤️', '🧡', '💛', '💚', '💙', '💜', '🖤', '🤍', '🤎', '💔', '❣️', '💕', '💞', '💓', '💗', '💖', '💘', '💝', '💟', '♥️', '💌', '💋'] },
     hands: { n: 'Mãos', i: '👋', e: ['👋', '🤚', '🖐️', '✋', '🖖', '👌', '🤌', '🤏', '✌️', '🤞', '🤟', '🤘', '🤙', '👈', '👉', '👆', '👇', '☝️', '👍', '👎', '✊', '👊', '🤛', '🤜', '👏', '🙌', '👐', '🤲', '🤝', '🙏', '✍️', '💅', '🤳'] },
@@ -4426,7 +4436,13 @@ class EmojiPicker {
             v.unshift('recent');
         }
         if (!this.co?.length) return v;
-        return [...this.co.filter(k => v.includes(k)), ...v.filter(k => !this.co.includes(k))];
+        const ordem = [...this.co.filter(k => v.includes(k)), ...v.filter(k => !this.co.includes(k))];
+        // Quem já tinha ordem salva não a vê esquecida no fim: entra após Recentes/Escritório
+        if (v.includes('animados') && !this.co.includes('animados')) {
+            ordem.splice(ordem.indexOf('animados'), 1);
+            ordem.splice(Math.max(ordem.indexOf('recent'), ordem.indexOf('escritorio')) + 1, 0, 'animados');
+        }
+        return ordem;
     }
 
     gn(k) { return this.rc[k] || this.cg[k]?.n || EMOJI_DATA[k]?.n || k; }
@@ -4482,72 +4498,14 @@ class EmojiPicker {
             this.s = e.target.value.toLowerCase();
             this.rg();
         });
+        // Captura: fecha só o seletor, sem o Esc chegar ao editor ou ao popup do Chrome
         document.addEventListener('keydown', e => {
-            if (e.key === 'Escape' && this.i_()) this.c_();
-        });
-
-        // Scroll horizontal com drag e indicadores visuais
-        this.setupHorizontalScroll();
-    }
-
-    setupHorizontalScroll() {
-        const wrapper = document.getElementById('emojiCategoriesWrapper');
-        const container = document.getElementById('emojiCategories');
-        if (!wrapper || !container) return;
-
-        // Verifica se precisa de scroll e atualiza indicadores
-        const updateScrollIndicators = () => {
-            const hasScroll = container.scrollWidth > container.clientWidth;
-            wrapper.classList.toggle('has-scroll-left', hasScroll && container.scrollLeft > 5);
-            wrapper.classList.toggle('has-scroll-right', hasScroll && container.scrollLeft < container.scrollWidth - container.clientWidth - 5);
-        };
-
-        // Scroll com mouse wheel horizontal
-        container.addEventListener('wheel', e => {
-            if (e.deltaY !== 0 && container.scrollWidth > container.clientWidth) {
+            if (e.key === 'Escape' && this.i_()) {
                 e.preventDefault();
-                container.scrollLeft += e.deltaY;
-                updateScrollIndicators();
+                e.stopImmediatePropagation();
+                this.c_();
             }
-        }, { passive: false });
-
-        // Drag para scroll
-        let isDown = false;
-        let startX = 0;
-        let scrollLeft = 0;
-
-        container.addEventListener('mousedown', e => {
-            isDown = true;
-            container.style.cursor = 'grabbing';
-            startX = e.pageX - container.offsetLeft;
-            scrollLeft = container.scrollLeft;
-        });
-
-        container.addEventListener('mouseleave', () => {
-            isDown = false;
-            container.style.cursor = 'grab';
-        });
-
-        container.addEventListener('mouseup', () => {
-            isDown = false;
-            container.style.cursor = 'grab';
-        });
-
-        container.addEventListener('mousemove', e => {
-            if (!isDown) return;
-            e.preventDefault();
-            const x = e.pageX - container.offsetLeft;
-            const walk = (x - startX) * 1.5;
-            container.scrollLeft = scrollLeft - walk;
-            updateScrollIndicators();
-        });
-
-        // Atualiza indicadores ao scrollar
-        container.addEventListener('scroll', updateScrollIndicators);
-
-        // Atualiza indicadores ao abrir o modal
-        setTimeout(updateScrollIndicators, 100);
-        window.addEventListener('resize', updateScrollIndicators);
+        }, true);
     }
 
     sg() {
@@ -4795,6 +4753,11 @@ class EmojiPicker {
         if (this.m) {
             this.ae = document.activeElement;
             await this.lc();
+            // Sem recentes ainda: abre na primeira categoria com emojis
+            if (!this.ge(this.c).length) this.c = this.go().find(k => this.ge(k).length) || this.c;
+            this.s = '';
+            const busca = document.getElementById('emojiSearch');
+            if (busca) busca.value = '';
             this.rcb();
             this.rg();
             this.m.style.display = 'flex';
@@ -4806,17 +4769,28 @@ class EmojiPicker {
 
     i_() { return this.m?.style.display === 'flex'; }
 
-    // Busca emojis por nome
+    // Busca nas categorias visíveis, sem acento: cada termo deve iniciar uma palavra
+    // do nome do emoji ou da categoria (cobre grupos próprios, que não têm nomes por emoji)
     searchByName(query) {
-        if (!query) return [];
-        const results = [];
-        const q = query.toLowerCase();
-        for (const [emoji, names] of Object.entries(EMOJI_NAMES)) {
-            if (names.toLowerCase().includes(q)) {
-                results.push(emoji);
-            }
-        }
-        return results;
+        const norm = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+        const termos = norm(query).split(/\s+/).filter(Boolean);
+        if (!termos.length) return [];
+        const bate = texto => {
+            const palavras = norm(texto).split(/[^\p{L}\p{N}]+/u);
+            return termos.every(t => palavras.some(p => p.startsWith(t)));
+        };
+        const porNome = [];
+        const porCategoria = [];
+        // Na aba Animados busca só os animados; nas demais, só os comuns
+        const animados = this.c === 'animados';
+        Object.keys(this.gv()).filter(k => (k === 'animados') === animados).forEach(k => {
+            const categoriaBate = k !== 'recent' && bate(this.gn(k));
+            this.ge(k).forEach(x => {
+                if (x === query.trim() || bate(EMOJI_NAMES[x] || '')) porNome.push(x);
+                else if (categoriaBate) porCategoria.push(x);
+            });
+        });
+        return [...new Set([...porNome, ...porCategoria])];
     }
 
     rg() {
@@ -4824,12 +4798,8 @@ class EmojiPicker {
         this.g.innerHTML = '';
         let e = [];
 
-        if (this.s) {
-            // Busca por nome primeiro
-            const nameResults = this.searchByName(this.s);
-            // Também busca visualmente
-            Object.keys(this.gv()).forEach(k => e = e.concat(this.ge(k)));
-            e = [...new Set([...nameResults, ...e])];
+        if (this.s.trim()) {
+            e = this.searchByName(this.s);
         } else {
             e = this.ge(this.c);
         }
@@ -4839,10 +4809,27 @@ class EmojiPicker {
             return;
         }
 
+        const animados = this.c === 'animados';
+        if (animados) {
+            const dica = document.createElement('p');
+            dica.className = 'emoji-picker-hint';
+            dica.textContent = window.promptoManager.t('emoji_anim_hint');
+            this.g.appendChild(dica);
+        }
+        const semMovimento = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
         e.forEach(x => {
             const b = document.createElement('button');
             b.className = 'emoji-picker-item';
-            b.textContent = x;
+            if (animados && !semMovimento) {
+                const img = document.createElement('img');
+                img.src = PromptoShared.caminhoEmojiAnimado(x);
+                img.alt = x;
+                img.width = img.height = 32;
+                b.appendChild(img);
+            } else {
+                b.textContent = x;
+            }
             // Mostra o nome do emoji no tooltip
             const names = EMOJI_NAMES[x];
             b.title = names ? `${x} - ${names}` : 'Inserir ' + x;
@@ -4868,7 +4855,8 @@ class EmojiPicker {
 
     ie(e) {
         // Adiciona aos recentes
-        this.addRecent(e);
+        if (this.c === 'animados') e = `{{emoji:${e}}}`; // content.js resolve ao expandir
+        else this.addRecent(e);
 
         let q = this.q || window.promptoManager?.quillEditor;
         if (!q && typeof Quill !== 'undefined') {
@@ -4880,7 +4868,8 @@ class EmojiPicker {
         }
         if (q) {
             try {
-                const r = q.getSelection() || { index: q.getLength() || 0 };
+                // true: devolve o foco ao editor e recupera a posição do cursor
+                const r = q.getSelection(true) || { index: q.getLength() || 0 };
                 q.insertText(r.index, e);
                 q.setSelection(r.index + e.length);
             } catch (x) { console.error('Erro ao inserir emoji:', x); }

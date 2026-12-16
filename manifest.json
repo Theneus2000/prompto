@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "__MSG_extensionName__",
-  "version": "1.71",
+  "version": "1.77",
   "description": "__MSG_extensionDescription__",
   "default_locale": "pt_BR",
   "permissions": [
@@ -11,6 +11,9 @@
     "alarms",
     "downloads",
     "offscreen"
+  ],
+  "optional_permissions": [
+    "notifications"
   ],
   "host_permissions": [
     "http://*/*",
@@ -77,6 +80,7 @@
         "vendor/fonts.css",
         "vendor/fonts/*",
         "vendor/webfonts/*",
+        "vendor/emoji-animado/*.gif",
         "stamps.html",
         "stamps.css",
         "s360.html",

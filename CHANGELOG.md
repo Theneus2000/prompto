@@ -7,6 +7,96 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ---
 
+## [1.77] - 2026-12-16
+
+### ✨ Adicionado
+
+- **Emojis animados.** Nova aba "Animados" no seletor de emojis, com 53 opções. O emoji escolhido entra no prompto como `{{emoji:🚀}}` e, ao expandir no Gmail ou no Outlook web, sai animado. Nos outros lugares, sai o emoji normal. Funciona sem internet.
+
+### 🔄 Alterado
+
+- **Seletor de emojis refeito**, no popup e no painel: categorias em uma lista lateral com nome, no lugar da faixa que precisava ser arrastada, e cores que seguem o tema escolhido.
+- **Busca de emojis mais precisa:** ignora acentos, procura também pelo nome da categoria e mostra só o que combina com a busca.
+
+### 🐛 Corrigido
+
+- Esc fecha só o seletor de emojis, sem fechar o editor ou o popup junto.
+- O emoji entra na posição do cursor, e o foco volta para o editor.
+- Sem emojis recentes, o seletor abre na primeira categoria com emojis, e não em uma aba vazia.
+
+---
+
+## [1.76] - 2026-12-10
+
+### 📝 Documentação
+
+- README atualizado: Despertador, barra de bangs (`Ctrl+Space` e `!` na barra de endereço), Ficha do Cliente e Societário 360° na lista de recursos; contagem de variáveis (180+) e de temas (25), com a tabela completa de temas; variável `{{lembrete:2h|texto}}`.
+- Sem mudanças de código em relação à 1.75.
+
+---
+
+## [1.75] - 2026-12-10
+
+### ✨ Adicionado
+
+- **Despertador (⏰ lembretes).** Para quando você termina uma tarefa e precisa voltar depois para ver o resultado. Na hora marcada o Prompto avisa, toca um som e pode reabrir a página certa.
+  - **Barra de bangs (`Ctrl+Space`):** digite `2h conferir retorno`, `30m`, `1h30 SPED` ou `14:30 reunião` e aperte Enter. `timer 30` também vale (30 minutos).
+  - **Barra de endereço:** `!` + Espaço + `2h conferir retorno`. Guarda a aba atual para reabrir.
+  - **Botão direito em qualquer página:** "⏰ Lembrar disto em…" → 15 min, 30 min, 1 h, 2 h, 4 h ou outro horário. Usa o texto selecionado (ou o título da página) e guarda o link.
+  - **Num prompto:** `{{lembrete:2h|Verificar protocolo}}` cria o lembrete ao expandir, sem escrever nada no texto. Se a expansão for cancelada, o lembrete não é criado.
+  - **Página do Despertador** (botão ⏰ no popup): criar, ver a contagem, adiar (+15 min) e cancelar.
+  - **Ícone da extensão** mostra quanto falta para o próximo (`45m`, `1h30`) e `!` quando um está tocando.
+  - **Aviso com visual novo:** a notificação do Windows traz um cartão escuro com o horário em destaque, a tarefa e o site, mais os botões **OK** (fecha) e **Soneca 15 min**; clicar na notificação abre a página. Ative as notificações na página do Despertador.
+  - **Cartão do Prompto:** sem notificações (ou se você escolher este estilo em "Estilo do aviso"), abre um cartão no canto superior direito com relógio animado, horário grande, a página guardada e os botões OK, Abrir página e Soneca 5/15/30 min. Atalhos: Enter ou Esc = OK, A = abrir, S = soneca. Botão "Testar aviso" para ver como fica. Som ligável/desligável.
+  - **Acabamento do cartão:** entrada em sequência (relógio → horário → tarefa → botões), anéis que pulsam por alguns segundos e param, cor de alerta no cartão inteiro quando o lembrete está atrasado, ícones desenhados no lugar de emojis, botões que "afundam" ao clicar e teclas de atalho desenhadas. O título da janela mostra o horário e a tarefa (aparece na barra de tarefas e no Alt+Tab).
+  - **Soneca até amanhã:** 5 min, 15 min, 1 h ou **Amanhã 09:00**.
+  - **Som novo:** carrilhão de 3 notas no lugar do bipe. Se ninguém responder, toca de novo mais baixo depois de 1 e de 3 minutos; OK, Soneca ou Abrir param as repetições.
+  - Lembretes vencidos com o navegador fechado aparecem como "Atrasado" assim que ele abre. Limite: 1 minuto a 7 dias.
+
+### 🔧 Técnico
+
+- Permissão `notifications` como **opcional** (pedida só ao clicar em "Ativar notificações do sistema"), para a atualização não desativar a extensão de quem já usa.
+
+---
+
+## [1.74] - 2026-11-30
+
+### 🐛 Corrigido
+
+- **Campo "Grupo" sem sugestões no popup.** O Chrome não abre a lista nativa (`<datalist>`) dentro do popup de extensões, então ao criar um prompto os grupos existentes não apareciam. Agora o campo tem lista própria, no popup e no painel: abre ao entrar no campo, filtra enquanto você digita (sem acento), e aceita ↑↓, Enter, Esc e clique. O Esc fecha só a lista, sem fechar o editor.
+
+---
+
+## [1.73] - 2026-11-30
+
+### ✨ Adicionado
+
+- **Barra contextual (Ctrl+Space com texto selecionado).** Selecione um dado em qualquer página e aperte `Ctrl+Space`: em vez dos bangs, a barra mostra ações para aquele dado, com o resultado já calculado ao lado de cada uma. Sem nada selecionado, a barra continua igual.
+  - **CNPJ** (dígito verificador conferido): abrir a ficha do cliente, formatar, só números, razão social, endereço e consulta completa.
+  - **CPF**: formatar, só números e mascarar (`***.456.789-**`). CPF ou CNPJ com dígito errado aparece marcado como "dígito não confere".
+  - **Chave de NF-e/CT-e (44 dígitos)**: resumo, número, série, CNPJ do emitente, emissão e UF.
+  - **CEP**: endereço completo, cidade/UF e código IBGE.
+  - **Valor** (`1.900,00`, `R$ 1.900,00`, `1900`): por extenso, valor + extenso, moeda, número por extenso, INSS e IRRF da tabela do ano.
+  - **Data**: por extenso, formato de ata, dia da semana, +N dias úteis (pergunta o N, aceita negativo), próximo dia útil e se é feriado; para datas passadas, também tempo até hoje, aviso prévio se avisado hoje, fim da experiência e férias.
+  - **Texto comum**: MAIÚSCULAS, minúsculas, Primeira Letra Maiúscula (mantém "da", "de", "e"…), sem acentos e limpar espaços.
+  - `Enter` substitui a seleção, `Shift+Enter` insere logo depois, `Ctrl+C` copia, `Tab` alterna para os bangs e `Esc` fecha devolvendo a seleção. O `Ctrl+Z` do campo desfaz a troca. Em texto que não dá para editar (site da Receita, página comum), a ação copia o resultado.
+  - Os cálculos usam as mesmas funções das variáveis (`{{extenso:}}`, `{{inss:}}`, `{{avisoprevio:}}`…), então a barra e os promptos sempre dão o mesmo resultado. Só as consultas de CNPJ e CEP usam a internet, e apenas quando escolhidas.
+
+---
+
+## [1.72] - 2026-11-30
+
+### ✨ Adicionado
+
+- **Ficha do cliente — `{{ficha_cliente}}`.** Crie um prompto (ex.: `/cliente`) com essa variável. Ao expandir, abre uma busca por **nome do cliente ou CNPJ**; escolhido o cliente, aparece a ficha com CNPJ, razão social, nome fantasia, endereço, CEP, município/UF, CNAE principal, data de abertura, situação, natureza jurídica, capital, sócios, regime, porte, telefone e e-mail. Você marca os campos, escolhe o formato (**Rótulo: valor** ou **Só o valor**) e clica em **Inserir** — o texto entra onde estava o gatilho. Também dá para **Copiar**.
+  - **Busca pelo nome, sem rede:** todo CNPJ consultado (na ficha ou em qualquer `{{cnpj:...}}`) fica salvo localmente. Na próxima vez, digitar "aurora" já acha a Padaria Aurora. A busca ignora acentos e a ordem das palavras. Na primeira vez de cada cliente, use o CNPJ.
+  - `{{ficha_cliente:12.345.678/0001-90}}` abre direto a ficha daquele CNPJ.
+  - A ficha lembra os campos e o formato da última vez, e mostra a data da última consulta com o botão **Atualizar**. Se a consulta falhar, os dados salvos continuam disponíveis.
+  - Teclado: ↑↓ navega, Espaço marca, Enter insere, Esc cancela a expansão.
+  - Os clientes salvos (até 300, os usados há mais tempo saem primeiro) e as preferências entram no **Backup geral**, numa seção nova **Clientes**.
+
+---
+
 ## [1.71] - 2026-11-30
 
 ### 🎨 Alterado
@@ -605,4 +695,4 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ---
 
-*Última atualização: 30/11/2026 - v1.71*
+*Última atualização: 16/12/2026 - v1.77*

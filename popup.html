@@ -754,8 +754,177 @@
             display: none;
         }
 
-        #settingsSheet, #emojiPickerModal, #advancedVarsPanel, #agilsonVarsPanel {
+        #settingsSheet, #advancedVarsPanel, #agilsonVarsPanel {
             display: none !important;
+        }
+
+        /* Seletor de emojis (aberto/fechado por EmojiPicker em popup.js) */
+        .emoji-picker-modal {
+            position: fixed;
+            inset: 0;
+            z-index: 10000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .emoji-picker-overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.6);
+        }
+
+        .emoji-picker-panel {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            width: 620px;
+            max-width: 92vw;
+            max-height: 92vh;
+            overflow: hidden;
+            background: var(--surface-solid);
+            color: var(--text);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+        }
+
+        .emoji-picker-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 16px;
+        }
+
+        .emoji-picker-header h2 {
+            font-size: 15px;
+            font-weight: 600;
+        }
+
+        .emoji-picker-close {
+            width: 32px;
+            height: 32px;
+            border: none;
+            border-radius: var(--radius-sm);
+            background: transparent;
+            color: var(--text-muted);
+            font-size: 20px;
+            cursor: pointer;
+        }
+
+        .emoji-picker-close:hover {
+            background: var(--p-surface-hover-subtle);
+            color: var(--text);
+        }
+
+        .emoji-search {
+            padding: 0 16px 12px;
+        }
+
+        .emoji-search input {
+            width: 100%;
+            padding: 10px 14px;
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            background: var(--input-bg);
+            color: var(--text);
+            font: inherit;
+            font-size: 13px;
+        }
+
+        .emoji-picker-body {
+            display: flex;
+            height: min(400px, 62vh);
+            border-top: 1px solid var(--border);
+        }
+
+        .emoji-categories {
+            display: flex;
+            flex-direction: column;
+            flex-shrink: 0;
+            gap: 2px;
+            width: 148px;
+            padding: 8px;
+            overflow-y: auto;
+            scrollbar-width: thin;
+            border-right: 1px solid var(--border);
+        }
+
+        .emoji-cat-btn {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-shrink: 0;
+            height: 34px;
+            padding: 0 10px;
+            border: 1px solid transparent;
+            border-radius: var(--radius-sm);
+            background: transparent;
+            color: var(--text);
+            font: inherit;
+            font-size: 16px;
+            text-align: left;
+            cursor: pointer;
+        }
+
+        .emoji-cat-btn .cat-label {
+            overflow: hidden;
+            font-size: 12px;
+            font-weight: 500;
+            white-space: nowrap;
+            text-overflow: ellipsis;
+        }
+
+        .emoji-cat-btn:hover {
+            background: color-mix(in srgb, var(--text) 8%, transparent);
+        }
+
+        .emoji-cat-btn.active {
+            border-color: var(--primary);
+            background: color-mix(in srgb, var(--primary) 18%, transparent);
+        }
+
+        .emoji-picker-grid {
+            flex: 1;
+            min-width: 0;
+            align-content: start;
+            display: grid;
+            grid-template-columns: repeat(8, minmax(0, 1fr));
+            gap: 4px;
+            padding: 12px 16px;
+            overflow-y: auto;
+        }
+
+        .emoji-picker-item {
+            height: 46px;
+            padding: 0;
+            overflow: hidden;
+            white-space: nowrap;
+            border: none;
+            border-radius: 8px;
+            background: transparent;
+            font-size: 22px;
+            cursor: pointer;
+        }
+
+        .emoji-picker-item:hover {
+            background: var(--p-surface-hover-subtle);
+        }
+
+        .emoji-picker-hint {
+            grid-column: 1 / -1;
+            margin: 0 0 4px;
+            font-size: 12px;
+            line-height: 1.5;
+            color: var(--text-muted);
+        }
+
+        .emoji-picker-empty {
+            grid-column: 1 / -1;
+            padding: 40px;
+            text-align: center;
+            font-size: 13px;
+            color: var(--text-muted);
         }
 
         /* Theme Gallery Modal */
@@ -1450,6 +1619,7 @@
         <div class="header-actions">
             <button id="expandBtn" class="icon-btn" title="Expandir para Dashboard" data-i18n-title="expand_dashboard">⤢</button>
             <button id="s360Btn" class="icon-btn" title="Societário 360°" data-i18n-title="s360_title">360°</button>
+            <button id="lembretesBtn" class="icon-btn" title="Despertador" data-i18n-title="lem_titulo" aria-label="Despertador">⏰</button>
             <select id="languageSelector" aria-label="Idioma">
                 <option value="pt-BR">🇧🇷</option>
                 <option value="en-US">🇺🇸</option>
@@ -1777,7 +1947,22 @@
         </div>
       </div>
     </div>
-    <div id="emojiPickerModal" style="display: none;"></div>
+    <div id="emojiPickerModal" class="emoji-picker-modal" role="dialog" aria-modal="true" aria-labelledby="emojiPickerModalTitle" style="display: none;">
+        <div class="emoji-picker-overlay" id="emojiPickerOverlay"></div>
+        <div class="emoji-picker-panel">
+            <div class="emoji-picker-header">
+                <h2 id="emojiPickerModalTitle" data-i18n="emojis">Emojis</h2>
+                <button type="button" class="emoji-picker-close" id="closeEmojiPicker" aria-label="×">×</button>
+            </div>
+            <div class="emoji-search">
+                <input type="text" id="emojiSearch" data-i18n-placeholder="emoji_search" placeholder="Pesquisar emoji..." autocomplete="off">
+            </div>
+            <div class="emoji-picker-body">
+                <div class="emoji-categories" id="emojiCategories"></div>
+                <div class="emoji-picker-grid" id="emojiPickerGrid"></div>
+            </div>
+        </div>
+    </div>
     <div id="advancedVarsPanel" style="display: none;"></div>
     <div id="agilsonVarsPanel" style="display: none;"></div>
     <button id="settingsBtn" style="display: none;"></button>

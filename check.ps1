@@ -132,7 +132,7 @@ foreach ($file in $mdFiles) {
 $jsFiles = @(
     'content.js', 'popup.js', 'popup-drawers.js', 'popup.premium.js',
     'dashboard.js', 'analytics.js', 'shared.js', 'locales.js', 'theme-boot.js', 'welcome.js', 'smart-vars-panel.js',
-    'src/background/index.js',
+    'src/background/index.js', 'src/background/lembretes.js', 'src/background/offscreen.js', 'src/lembretes/lembretes.js',
     'src/modules/FormulaWizard.js', 'src/modules/PromptFormatter.js'
 )
 

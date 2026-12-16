@@ -699,6 +699,11 @@
                 finalContent = finalContent.replace(/FUNÇÃO_DATA/g, this._formatDate(new Date(), 'DD/MM/YYYY'));
                 finalContent = finalContent.replace(/FUNÇÃO_HORA/g, this._formatDate(new Date(), 'HH:mm'));
 
+                // Emoji animado {{emoji:🚀}}: vira marcador (senão as repetíveis abririam um
+                // formulário) e só é resolvido em GIF ou texto na hora de inserir.
+                finalContent = finalContent.replace(/{{emoji:\s*([^{}|]+?)\s*}}/g, (m, e) =>
+                    /\p{Extended_Pictographic}/u.test(e) ? '\uE000' + e + '\uE001' : m);
+
                 let currentValues = {};
                 // Processar variáveis dinâmicas pré-definidas com limites de segurança
                 if (finalContent.includes('{{assuntoEmail}}') || finalContent.includes('{{subject}}')) {
@@ -935,6 +940,27 @@
                 // 5. Processar variáveis extras e sanitizar
                 finalContent = this._processDateCalculationVariables(finalContent);
                 finalContent = this._processConditionalVariables(finalContent, currentValues);
+                // 4.8 Despertador {{lembrete:2h|texto}}: sai do texto já (senão as
+                // repetíveis o capturariam), mas só é criado depois que a expansão
+                // passa por todos os modais — cancelar não deixa lembrete órfão.
+                let lembretesPedidos = [];
+                if (finalContent.includes('{{lembrete:')) {
+                    finalContent = finalContent.replace(/{{lembrete:([^}]+)}}/g, (m, arg) => {
+                        const r = PromptoShared.lerLembrete(String(arg).replace(/\s*\|\s*/, ' '));
+                        if (r && !r.incompleto) lembretesPedidos.push(r);
+                        return '';
+                    });
+                }
+                // 4.9 Ficha de cliente {{ficha_cliente}}: o usuário escolhe os campos;
+                // cancelar (Esc) aborta a expansão inteira, como nos formulários.
+                if (finalContent.includes('{{ficha_cliente')) {
+                    const fichaResult = await this._processFichaCliente(finalContent);
+                    if (fichaResult === null) {
+                        this.isExpanding = false;
+                        return;
+                    }
+                    finalContent = fichaResult;
+                }
                 // 5.0 Processar Variáveis Sociais ANTES das repetíveis
                 finalContent = await this._processSocialVariables(finalContent);
                 finalContent = await this._processAdvancedVariables(finalContent);
@@ -1042,6 +1068,15 @@
                 } else {
                     processedContent = this.stripHtmlAndNormalizeNewlines(finalContent);
                 }
+                // Versão em texto: conta nos caracteres economizados (o GIF embutido não pode)
+                // e é a que entra fora dos webmails.
+                const comMarcadores = processedContent;
+                processedContent = comMarcadores.replace(/[\uE000\uE001]/g, '');
+                const podeAnimar = comMarcadores !== processedContent && this.formattingEnabled &&
+                    this.isContentEditable(targetElement) &&
+                    PromptoShared.siteAceitaEmojiAnimado(window.location.hostname);
+                const conteudoParaInserir = podeAnimar
+                    ? await this._resolverEmojisAnimados(comMarcadores) : processedContent;
                 if (this.debugMode) {
                     console.log('🔄 Expandindo Prompto:', trigger, '→', processedContent.substring(0, 50) + '...');
                 }
@@ -1063,6 +1098,12 @@
                     action: 'incrementExpansion',
                     charsSaved: Math.max(0, charsSaved)
                 }).catch(() => { });
+                for (const r of lembretesPedidos) {
+                    chrome.runtime.sendMessage({
+                        action: 'lembreteCriar', quando: r.quando, texto: r.texto || trigger,
+                        url: location.href, titulo: document.title, origem: 'variavel'
+                    }).catch(() => { });
+                }
 
                 // Garante foco antes de inserir (Gmail perde foco com picker/modais)
                 if (this.isContentEditable(targetElement)) {
@@ -1071,11 +1112,11 @@
                 }
 
                 if (targetElement.tagName === 'INPUT' || targetElement.tagName === 'TEXTAREA') {
-                    this.expandInFormField(targetElement, trigger, processedContent, triggerPos);
+                    this.expandInFormField(targetElement, trigger, conteudoParaInserir, triggerPos);
                 } else if (this.isContentEditable(targetElement)) {
-                    this.expandInContentEditableWithOptions(targetElement, trigger, processedContent, triggerPos);
+                    this.expandInContentEditableWithOptions(targetElement, trigger, conteudoParaInserir, triggerPos);
                 } else {
-                    this.expandInGenericField(targetElement, trigger, processedContent);
+                    this.expandInGenericField(targetElement, trigger, conteudoParaInserir);
                 }
 
                 this.showExpansionFeedback(trigger, processedContent);
@@ -1087,6 +1128,31 @@
             } finally {
                 this.isExpanding = false;
             }
+        }
+
+        // Troca cada marcador de {{emoji:X}} pelo GIF embutido (data:, para quem recebe o
+        // e-mail também ver). Sem GIF disponível, fica o emoji em texto.
+        async _resolverEmojisAnimados(html) {
+            const marcador = /\uE000([^\uE001]+)\uE001/g;
+            const imagens = {};
+            await Promise.all([...new Set([...html.matchAll(marcador)].map(m => m[1]))].map(async (emoji) => {
+                const caminho = PromptoShared.caminhoEmojiAnimado(emoji);
+                if (!caminho) return;
+                try {
+                    const blob = await (await fetch(chrome.runtime.getURL(caminho))).blob();
+                    imagens[emoji] = await new Promise((ok, erro) => {
+                        const leitor = new FileReader();
+                        leitor.onload = () => ok(leitor.result);
+                        leitor.onerror = () => erro(leitor.error);
+                        leitor.readAsDataURL(blob);
+                    });
+                } catch (e) {
+                    console.warn('Prompto: GIF do emoji indisponível', emoji, e);
+                }
+            }));
+            return html.replace(marcador, (m, emoji) => imagens[emoji]
+                ? `<img src="${imagens[emoji]}" alt="${emoji}" width="28" height="28" style="width:28px;height:28px;vertical-align:middle;">`
+                : emoji);
         }
 
         // --- AUDIO ENGINE (Sintetizador Nativo) ---
@@ -1336,6 +1402,8 @@
                             const toast = this._showLoadingToast('🏢 Consultando CNPJ...');
                             try {
                                 cnpjCache[cnpjClean] = await PromptoShared.lookupCNPJ(cnpjClean);
+                                // Guarda o cliente para a ficha achá-lo depois pelo nome.
+                                if (cnpjCache[cnpjClean]) PromptoShared.salvarCliente(cnpjClean, cnpjCache[cnpjClean]);
                             } catch (e) { cnpjCache[cnpjClean] = null; }
                             toast.remove();
                         }
@@ -1510,6 +1578,7 @@
             try {
                 const d = await PromptoShared.lookupCNPJ(cnpj);
                 if (!d) return '[CNPJ não encontrado]';
+                PromptoShared.salvarCliente(cnpj, d);
 
                 const razao = d.razao_social || '';
                 const fantasia = d.nome_fantasia || razao;
@@ -1608,6 +1677,490 @@
             } catch (e) {
                 return '[Erro ao consultar CEP]';
             }
+        }
+
+        // ========================================
+        // 🗂️ FICHA DE CLIENTE — {{ficha_cliente}} / {{ficha_cliente:CNPJ}}
+        // ========================================
+        // Abre uma ficha com os dados do CNPJ; o usuário marca os campos e o
+        // texto escolhido entra no lugar da variável. Clientes já consultados
+        // ficam em `clientes_v1` (shared.js) e são achados pelo nome, sem rede.
+
+        async _processFichaCliente(content) {
+            const re = /{{ficha_cliente(?::([^{}]*))?}}/;
+            let m;
+            while ((m = content.match(re))) {
+                // A ficha rouba o foco: guarda a seleção e devolve depois.
+                const sel = window.getSelection();
+                const range = sel && sel.rangeCount > 0 ? sel.getRangeAt(0).cloneRange() : null;
+                const texto = await this.showFichaCliente((m[1] || '').trim());
+                if (this.lastActiveElement) {
+                    this.lastActiveElement.focus();
+                    await new Promise(r => setTimeout(r, 10));
+                }
+                if (range && sel) {
+                    try { sel.removeAllRanges(); sel.addRange(range); } catch (e) { }
+                }
+                if (texto === null) return null;
+                const seguro = this.escapeHtml(texto);
+                content = content.replace(m[0], () => seguro);
+            }
+            return content;
+        }
+
+        showFichaCliente(cnpjInicial = '') {
+            return new Promise((resolve) => {
+                this.ensureShadowRoot();
+                const antigo = this.shadowRoot.getElementById('prompto-ficha');
+                if (antigo) antigo.remove();
+
+                const S = PromptoShared;
+                const T = (key, fallback, vars) => {
+                    const v = this.t(key);
+                    let s = (v && v !== key) ? v : fallback;
+                    if (vars) Object.keys(vars).forEach((k) => { s = s.split(`{${k}}`).join(vars[k]); });
+                    return s;
+                };
+                const esc = (s) => this.escapeHtml(String(s == null ? '' : s));
+                const ROTULOS_PT = {
+                    cnpj: 'CNPJ', razao: 'Razão social', fantasia: 'Nome fantasia', endereco: 'Endereço',
+                    cep: 'CEP', municipio: 'Município/UF', cnae: 'CNAE principal', abertura: 'Data de abertura',
+                    situacao: 'Situação cadastral', natureza: 'Natureza jurídica', capital: 'Capital social',
+                    socios: 'Sócios', regime: 'Regime tributário', porte: 'Porte', telefone: 'Telefone', email: 'E-mail'
+                };
+                const rotulos = {};
+                S.FICHA_CAMPOS.forEach((c) => { rotulos[c.id] = T('fc_campo_' + c.id, ROTULOS_PT[c.id]); });
+                const digitosCNPJ = (s) => String(s || '').replace(/\D/g, '');
+
+                const root = document.createElement('div');
+                root.id = 'prompto-ficha';
+                root.setAttribute('role', 'dialog');
+                root.setAttribute('aria-modal', 'true');
+                root.setAttribute('aria-label', T('fc_titulo', 'Ficha do cliente'));
+                root.innerHTML = `
+                    <style>
+                        #prompto-ficha {
+                            position: fixed; inset: 0; z-index: 2147483647;
+                            display: flex; justify-content: center; align-items: flex-start;
+                            padding: 10vh 16px 16px;
+                            background: rgba(5, 5, 10, 0.45);
+                            -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
+                            font-family: var(--font-main, system-ui, sans-serif);
+                            /* Sem animação de entrada: abre a cada /cliente digitado. */
+                        }
+                        #prompto-ficha * { box-sizing: border-box; }
+                        /* O shadow root tem um "label { uppercase; 11px }" global dos formulários. */
+                        #prompto-ficha label {
+                            font-size: inherit; font-weight: inherit; color: inherit;
+                            text-transform: none; letter-spacing: normal; margin: 0;
+                        }
+                        #prompto-ficha .fc-panel {
+                            width: min(540px, 100%); max-height: 80vh;
+                            display: flex; flex-direction: column;
+                            background: var(--surface, rgba(22, 22, 28, 0.92));
+                            -webkit-backdrop-filter: var(--glass, blur(16px) saturate(180%));
+                            backdrop-filter: var(--glass, blur(16px) saturate(180%));
+                            border: 1px solid var(--border, rgba(255,255,255,0.1));
+                            border-radius: 16px;
+                            box-shadow: var(--shadow-lg, 0 20px 50px -12px rgba(0,0,0,0.5));
+                            color: var(--text, #F7FAFC);
+                            overflow: hidden;
+                        }
+                        #prompto-ficha .fc-head {
+                            display: flex; align-items: center; gap: 10px;
+                            padding: 14px 16px 10px;
+                        }
+                        #prompto-ficha .fc-title {
+                            font-family: var(--font-display, inherit); font-size: 15px; font-weight: 600;
+                        }
+                        #prompto-ficha .fc-id { flex: 1; min-width: 0; }
+                        #prompto-ficha .fc-razao {
+                            font-family: var(--font-display, inherit); font-size: 15px; font-weight: 600;
+                            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+                        }
+                        #prompto-ficha .fc-sub { font-size: 12px; color: var(--text-muted, #94A3B8); margin-top: 2px; }
+                        #prompto-ficha .fc-search {
+                            margin: 0 16px 8px; padding: 11px 14px; width: calc(100% - 32px);
+                            font: 500 15px var(--font-main, inherit); color: inherit;
+                            background: rgba(127,127,127,0.08);
+                            border: 1px solid var(--border, rgba(255,255,255,0.1)); border-radius: 10px;
+                            outline: none;
+                        }
+                        #prompto-ficha .fc-search::placeholder { color: var(--text-muted, #94A3B8); opacity: 1; }
+                        #prompto-ficha .fc-search:focus-visible { border-color: var(--primary, #00E6CC); }
+                        #prompto-ficha .fc-list { overflow-y: auto; padding: 0 8px 8px; }
+                        #prompto-ficha .fc-group {
+                            padding: 6px 10px 4px; font-size: 10.5px; font-weight: 700; letter-spacing: 0.08em;
+                            text-transform: uppercase; color: var(--text-muted, #94A3B8);
+                        }
+                        #prompto-ficha .fc-item {
+                            display: block; width: 100%; text-align: left; cursor: pointer;
+                            padding: 9px 10px; border-radius: 8px;
+                            border: 1px solid transparent; background: transparent; color: inherit;
+                            font: inherit;
+                            transition: background-color 80ms ease, border-color 80ms ease;
+                        }
+                        #prompto-ficha .fc-item.ativo {
+                            background: color-mix(in srgb, var(--primary, #00E6CC) 14%, transparent);
+                            border-color: color-mix(in srgb, var(--primary, #00E6CC) 35%, transparent);
+                        }
+                        #prompto-ficha .fc-item-nome { font-size: 14px; font-weight: 600; }
+                        #prompto-ficha .fc-item-meta { font-size: 12px; color: var(--text-muted, #94A3B8); margin-top: 2px; }
+                        #prompto-ficha .fc-vazio { padding: 14px 12px; font-size: 13px; color: var(--text-muted, #94A3B8); line-height: 1.5; }
+                        #prompto-ficha .fc-status {
+                            margin: 0 16px 10px; padding: 8px 12px; border-radius: 8px; font-size: 12.5px;
+                            background: rgba(127,127,127,0.08); color: var(--text-muted, #94A3B8);
+                        }
+                        #prompto-ficha .fc-status.erro { background: rgba(239, 68, 68, 0.12); color: #fca5a5; }
+                        :host([data-theme-mode="light"]) #prompto-ficha .fc-status.erro { color: #b91c1c; }
+                        #prompto-ficha .fc-fields {
+                            overflow-y: auto; padding: 2px 8px 8px;
+                            border-top: 1px solid var(--border, rgba(255,255,255,0.1));
+                        }
+                        #prompto-ficha .fc-field {
+                            display: grid; grid-template-columns: 18px 130px 1fr; gap: 10px; align-items: start;
+                            padding: 7px 8px; border-radius: 8px; cursor: pointer;
+                            font-size: 13px; line-height: 1.45;
+                        }
+                        #prompto-ficha .fc-field input { margin: 2px 0 0; width: 16px; height: 16px; accent-color: var(--primary, #00E6CC); cursor: pointer; }
+                        #prompto-ficha .fc-field-label { color: var(--text-muted, #94A3B8); }
+                        #prompto-ficha .fc-field-valor { color: var(--text-muted, #94A3B8); overflow-wrap: anywhere; }
+                        #prompto-ficha .fc-field.marcado .fc-field-label,
+                        #prompto-ficha .fc-field.marcado .fc-field-valor { color: var(--text, #F7FAFC); }
+                        #prompto-ficha .fc-field:focus-within { background: rgba(127,127,127,0.10); }
+                        #prompto-ficha .fc-opts {
+                            display: flex; align-items: center; justify-content: space-between; gap: 10px;
+                            padding: 10px 16px; font-size: 12.5px;
+                            border-top: 1px solid var(--border, rgba(255,255,255,0.1));
+                        }
+                        #prompto-ficha .fc-format { display: flex; gap: 14px; color: var(--text-muted, #94A3B8); }
+                        #prompto-ficha .fc-format label { display: flex; align-items: center; gap: 6px; cursor: pointer; white-space: nowrap; }
+                        #prompto-ficha .fc-format input { accent-color: var(--primary, #00E6CC); margin: 0; }
+                        #prompto-ficha .fc-actions {
+                            display: flex; align-items: center; gap: 8px; padding: 0 16px 14px;
+                        }
+                        #prompto-ficha .fc-count { flex: 1; font-size: 12px; color: var(--text-muted, #94A3B8); }
+                        #prompto-ficha .fc-btn {
+                            display: inline-flex; align-items: center; gap: 6px;
+                            padding: 7px 14px; border-radius: 8px; cursor: pointer;
+                            font: 600 13px var(--font-main, inherit); color: inherit;
+                            background: transparent; border: 1px solid var(--border, rgba(255,255,255,0.12));
+                            transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1), background-color 160ms ease, opacity 160ms ease;
+                        }
+                        #prompto-ficha .fc-btn:active:not(:disabled) { transform: scale(0.97); }
+                        #prompto-ficha .fc-btn:disabled { opacity: 0.45; cursor: default; }
+                        #prompto-ficha .fc-btn.fc-primario {
+                            background: var(--primary, #00E6CC); color: var(--bg, #06121a); border-color: transparent;
+                        }
+                        #prompto-ficha .fc-btn.fc-link { border-color: transparent; padding: 4px 6px; font-weight: 500; color: var(--text-muted, #94A3B8); }
+                        #prompto-ficha .fc-btn.fc-icone { padding: 6px 9px; }
+                        @media (hover: hover) and (pointer: fine) {
+                            #prompto-ficha .fc-item:hover:not(.ativo) { background: rgba(127,127,127,0.08); }
+                            #prompto-ficha .fc-field:hover { background: rgba(127,127,127,0.08); }
+                            #prompto-ficha .fc-btn:hover:not(:disabled):not(.fc-primario) { background: rgba(127,127,127,0.10); }
+                            #prompto-ficha .fc-link:hover { color: var(--text, #F7FAFC); }
+                        }
+                        #prompto-ficha :focus-visible { outline: 2px solid var(--primary, #00E6CC); outline-offset: 1px; }
+                        #prompto-ficha .fc-search:focus-visible { outline: none; }
+                        #prompto-ficha .fc-foot {
+                            padding: 8px 16px; font-size: 11px; color: var(--text-muted, #94A3B8);
+                            background: rgba(127,127,127,0.06);
+                            border-top: 1px solid var(--border, rgba(255,255,255,0.1));
+                        }
+                        @media (prefers-reduced-motion: reduce) {
+                            #prompto-ficha .fc-btn, #prompto-ficha .fc-item { transition: none; }
+                        }
+                    </style>
+                    <div class="fc-panel"></div>`;
+                const panel = root.querySelector('.fc-panel');
+                this.shadowRoot.appendChild(root);
+
+                let fechado = false;
+                let clientes = [];
+                let prefs = { campos: S.FICHA_CAMPOS.filter(c => c.padrao).map(c => c.id), formato: 'rotulo' };
+
+                const fechar = (valor) => {
+                    if (fechado) return;
+                    fechado = true;
+                    root.remove();
+                    resolve(valor);
+                };
+
+                // Teclas digitadas na ficha não podem chegar aos atalhos da página
+                // (Gmail, Notion...): o evento sai do shadow DOM retargetado para o host.
+                ['keydown', 'keyup', 'keypress', 'input'].forEach((tipo) => {
+                    root.addEventListener(tipo, (e) => e.stopPropagation());
+                });
+                root.addEventListener('mousedown', (e) => {
+                    if (e.target === root) { e.preventDefault(); fechar(null); }
+                });
+
+                const dataCurta = (ms) => {
+                    if (!ms) return '';
+                    const d = new Date(ms);
+                    return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
+                };
+
+                // ── Etapa 1: busca por nome (clientes salvos) ou CNPJ ─────────
+                const renderBusca = (termo = '', erro = '') => {
+                    panel.onkeydown = null;
+                    panel.innerHTML = `
+                        <div class="fc-head"><span class="fc-title">🏢 ${esc(T('fc_titulo', 'Ficha do cliente'))}</span></div>
+                        <input class="fc-search" type="text" role="combobox" aria-expanded="true" aria-autocomplete="list"
+                               aria-controls="fc-listbox" autocomplete="off" spellcheck="false">
+                        ${erro ? `<div class="fc-status erro" role="alert">${esc(erro)}</div>` : ''}
+                        <div class="fc-list" id="fc-listbox" role="listbox"></div>
+                        <div class="fc-foot">${esc(T('fc_dica_busca', '↑↓ navega · Enter abre · Esc fecha'))}</div>`;
+                    const input = panel.querySelector('.fc-search');
+                    const list = panel.querySelector('.fc-list');
+                    input.placeholder = T('fc_busca_placeholder', 'Nome do cliente ou CNPJ');
+                    input.setAttribute('aria-label', T('fc_busca_placeholder', 'Nome do cliente ou CNPJ'));
+                    input.value = termo;
+
+                    let opcoes = [];
+                    let ativo = 0;
+
+                    const marcarAtivo = () => {
+                        list.querySelectorAll('.fc-item').forEach((el, i) => {
+                            const on = i === ativo;
+                            el.classList.toggle('ativo', on);
+                            el.setAttribute('aria-selected', on ? 'true' : 'false');
+                            if (on) {
+                                input.setAttribute('aria-activedescendant', el.id);
+                                el.scrollIntoView({ block: 'nearest' });
+                            }
+                        });
+                    };
+
+                    const desenhar = () => {
+                        const valor = input.value;
+                        const dig = digitosCNPJ(valor);
+                        const achados = S.buscarClientes(clientes, valor);
+                        opcoes = [];
+                        if (dig.length === 14) {
+                            const salvo = clientes.find(c => c.cnpj === dig);
+                            opcoes.push(salvo ? { tipo: 'cliente', c: salvo } : { tipo: 'consultar', cnpj: dig });
+                        }
+                        achados.forEach((c) => {
+                            if (!opcoes.some(o => o.tipo === 'cliente' && o.c.cnpj === c.cnpj)) opcoes.push({ tipo: 'cliente', c });
+                        });
+                        ativo = Math.min(ativo, Math.max(opcoes.length - 1, 0));
+
+                        let html = '';
+                        if (!valor.trim() && opcoes.length) {
+                            html += `<div class="fc-group">${esc(T('fc_recentes', 'Recentes'))}</div>`;
+                        }
+                        html += opcoes.map((o, i) => {
+                            if (o.tipo === 'consultar') {
+                                return `<button type="button" class="fc-item" role="option" id="fc-op-${i}" data-i="${i}">
+                                    <div class="fc-item-nome">🔎 ${esc(T('fc_consultar', 'Consultar CNPJ {cnpj}', { cnpj: S.formatarCNPJ(o.cnpj) }))}</div>
+                                    <div class="fc-item-meta">${esc(T('fc_consultar_dica', 'Busca os dados na Receita e salva o cliente'))}</div>
+                                </button>`;
+                            }
+                            const d = o.c.dados;
+                            const fantasia = d.nome_fantasia && d.nome_fantasia !== d.razao_social ? ` · ${d.nome_fantasia}` : '';
+                            return `<button type="button" class="fc-item" role="option" id="fc-op-${i}" data-i="${i}">
+                                <div class="fc-item-nome">${esc(d.razao_social || S.formatarCNPJ(o.c.cnpj))}</div>
+                                <div class="fc-item-meta">${esc(S.formatarCNPJ(o.c.cnpj) + fantasia)}</div>
+                            </button>`;
+                        }).join('');
+                        if (!opcoes.length) {
+                            const msg = !clientes.length
+                                ? T('fc_vazio_inicial', 'Digite o CNPJ do cliente. Depois da primeira consulta, ele também aparece pelo nome.')
+                                : (dig.length > 0 && dig.length < 14
+                                    ? T('fc_cnpj_incompleto', 'Continue digitando: o CNPJ tem 14 dígitos.')
+                                    : T('fc_vazio', 'Nenhum cliente salvo com esse nome. Digite o CNPJ para consultar.'));
+                            html = `<div class="fc-vazio">${esc(msg)}</div>`;
+                        }
+                        list.innerHTML = html;
+                        if (opcoes.length) marcarAtivo(); else input.removeAttribute('aria-activedescendant');
+                    };
+
+                    const escolher = (o) => {
+                        if (!o) return;
+                        if (o.tipo === 'cliente') abrirFicha(o.c);
+                        else consultar(o.cnpj, () => renderBusca(input.value, T('fc_nao_encontrado', 'CNPJ não encontrado. Confira os números e tente de novo.')));
+                    };
+
+                    input.addEventListener('input', () => { ativo = 0; desenhar(); });
+                    input.addEventListener('keydown', (e) => {
+                        if (e.key === 'ArrowDown') { e.preventDefault(); if (opcoes.length) { ativo = (ativo + 1) % opcoes.length; marcarAtivo(); } }
+                        else if (e.key === 'ArrowUp') { e.preventDefault(); if (opcoes.length) { ativo = (ativo - 1 + opcoes.length) % opcoes.length; marcarAtivo(); } }
+                        else if (e.key === 'Enter') {
+                            // Sem parar aqui, o mesmo Enter chegaria ao handler da ficha recém-aberta e inseriria na hora.
+                            e.preventDefault(); e.stopPropagation(); escolher(opcoes[ativo]);
+                        }
+                        else if (e.key === 'Escape') { e.preventDefault(); fechar(null); }
+                    });
+                    list.addEventListener('mousedown', (e) => e.preventDefault()); // mantém o foco no input
+                    list.addEventListener('click', (e) => {
+                        const item = e.target.closest('.fc-item');
+                        if (item) escolher(opcoes[Number(item.dataset.i)]);
+                    });
+
+                    desenhar();
+                    input.focus();
+                };
+
+                // ── Consulta à API (CNPJ novo ou "Atualizar") ─────────────────
+                const consultar = async (cnpj, aoFalhar) => {
+                    panel.onkeydown = null;
+                    panel.innerHTML = `
+                        <div class="fc-head"><span class="fc-title">🏢 ${esc(S.formatarCNPJ(cnpj))}</span></div>
+                        <div class="fc-status" role="status">⏳ ${esc(T('fc_consultando', 'Consultando CNPJ...'))}</div>
+                        <div class="fc-foot">${esc(T('fc_dica_esc', 'Esc fecha'))}</div>`;
+                    panel.tabIndex = -1;
+                    panel.focus();
+                    const esperaEsc = (e) => { if (e.key === 'Escape') { e.preventDefault(); fechar(null); } };
+                    panel.addEventListener('keydown', esperaEsc);
+                    let d = null;
+                    try { d = await S.lookupCNPJ(cnpj); } catch (e) { d = null; }
+                    panel.removeEventListener('keydown', esperaEsc);
+                    if (fechado) return;
+                    if (d) {
+                        const reg = await S.salvarCliente(cnpj, d)
+                            || { cnpj, dados: S._clienteEnxuto(d), atualizadoEm: Date.now(), usadoEm: Date.now() };
+                        const idx = clientes.findIndex(c => c.cnpj === cnpj);
+                        if (idx >= 0) clientes.splice(idx, 1);
+                        clientes.unshift(reg);
+                        abrirFicha(reg);
+                    } else {
+                        aoFalhar();
+                    }
+                };
+
+                // ── Etapa 2: a ficha, com os campos para marcar ───────────────
+                const abrirFicha = (reg, aviso = '') => {
+                    const valores = S.fichaClienteValores(reg.cnpj, reg.dados);
+                    const campos = S.FICHA_CAMPOS.map(c => c.id).filter(id => valores[id]);
+                    const marcados = new Set(prefs.campos);
+
+                    panel.innerHTML = `
+                        <div class="fc-head">
+                            <button type="button" class="fc-btn fc-icone fc-voltar">←</button>
+                            <div class="fc-id">
+                                <div class="fc-razao">${esc(valores.razao || valores.cnpj)}</div>
+                                <div class="fc-sub">${esc(valores.cnpj)}${reg.atualizadoEm ? ' · ' + esc(T('fc_atualizado', 'atualizado em {data}', { data: dataCurta(reg.atualizadoEm) })) : ''}</div>
+                            </div>
+                            <button type="button" class="fc-btn fc-atualizar">↻ ${esc(T('fc_atualizar', 'Atualizar'))}</button>
+                        </div>
+                        ${aviso ? `<div class="fc-status erro" role="alert">${esc(aviso)}</div>` : ''}
+                        <div class="fc-fields">
+                            ${campos.map(id => `
+                                <label class="fc-field${marcados.has(id) ? ' marcado' : ''}">
+                                    <input type="checkbox" value="${id}"${marcados.has(id) ? ' checked' : ''}>
+                                    <span class="fc-field-label">${esc(rotulos[id])}</span>
+                                    <span class="fc-field-valor">${esc(valores[id])}</span>
+                                </label>`).join('')}
+                        </div>
+                        <div class="fc-opts">
+                            <div class="fc-format" role="radiogroup" aria-label="${esc(T('fc_formato', 'Formato'))}">
+                                <label><input type="radio" name="fc-formato" value="rotulo"${prefs.formato !== 'valor' ? ' checked' : ''}>${esc(T('fc_formato_rotulo', 'Rótulo: valor'))}</label>
+                                <label><input type="radio" name="fc-formato" value="valor"${prefs.formato === 'valor' ? ' checked' : ''}>${esc(T('fc_formato_valor', 'Só o valor'))}</label>
+                            </div>
+                            <button type="button" class="fc-btn fc-link fc-todos"></button>
+                        </div>
+                        <div class="fc-actions">
+                            <span class="fc-count" aria-live="polite"></span>
+                            <button type="button" class="fc-btn fc-copiar">${esc(T('fc_copiar', 'Copiar'))}</button>
+                            <button type="button" class="fc-btn fc-primario fc-inserir">${esc(T('fc_inserir', 'Inserir'))} ⏎</button>
+                        </div>
+                        <div class="fc-foot">${esc(T('fc_dica_ficha', 'Espaço marca · Enter insere · Esc fecha'))}</div>`;
+
+                    const voltar = panel.querySelector('.fc-voltar');
+                    voltar.setAttribute('aria-label', T('fc_voltar', 'Voltar'));
+                    voltar.title = T('fc_voltar', 'Voltar');
+                    const checks = [...panel.querySelectorAll('.fc-field input')];
+                    const btnTodos = panel.querySelector('.fc-todos');
+                    const btnCopiar = panel.querySelector('.fc-copiar');
+                    const btnInserir = panel.querySelector('.fc-inserir');
+                    const contador = panel.querySelector('.fc-count');
+
+                    const selecionados = () => checks.filter(c => c.checked).map(c => c.value);
+                    const formato = () => (panel.querySelector('input[name="fc-formato"]:checked') || {}).value || 'rotulo';
+                    const textoFinal = () => S.formatarFichaCliente(valores, selecionados(), formato(), rotulos);
+                    const guardarPrefs = () => {
+                        // Campos ausentes neste cliente continuam lembrados para os próximos.
+                        const ausentes = prefs.campos.filter(id => !campos.includes(id));
+                        prefs = { campos: ausentes.concat(selecionados()), formato: formato() };
+                        try { chrome.storage.local.set({ [S.FICHA_PREFS_KEY]: prefs }); } catch (e) { }
+                    };
+                    const atualizarEstado = () => {
+                        const n = selecionados().length;
+                        checks.forEach(c => c.closest('.fc-field').classList.toggle('marcado', c.checked));
+                        contador.textContent = n === 1
+                            ? T('fc_um_campo', '1 campo')
+                            : T('fc_n_campos', '{n} campos', { n });
+                        btnInserir.disabled = n === 0;
+                        btnCopiar.disabled = n === 0;
+                        btnTodos.textContent = n === checks.length
+                            ? T('fc_desmarcar_todos', 'Desmarcar todos')
+                            : T('fc_marcar_todos', 'Marcar todos');
+                    };
+                    const inserir = () => {
+                        if (!selecionados().length) return;
+                        guardarPrefs();
+                        S.salvarCliente(reg.cnpj); // sobe o cliente para o topo dos recentes
+                        fechar(textoFinal());
+                    };
+
+                    checks.forEach((c, i) => {
+                        c.addEventListener('change', atualizarEstado);
+                        c.addEventListener('keydown', (e) => {
+                            if (e.key === 'ArrowDown' && checks[i + 1]) { e.preventDefault(); checks[i + 1].focus(); }
+                            if (e.key === 'ArrowUp' && checks[i - 1]) { e.preventDefault(); checks[i - 1].focus(); }
+                        });
+                    });
+                    btnTodos.addEventListener('click', () => {
+                        const marcar = selecionados().length !== checks.length;
+                        checks.forEach(c => { c.checked = marcar; });
+                        atualizarEstado();
+                    });
+                    btnCopiar.addEventListener('click', async () => {
+                        const texto = textoFinal();
+                        if (!texto) return;
+                        try {
+                            await navigator.clipboard.writeText(texto);
+                            guardarPrefs();
+                            btnCopiar.textContent = '✓ ' + T('fc_copiado', 'Copiado');
+                            setTimeout(() => { if (!fechado) btnCopiar.textContent = T('fc_copiar', 'Copiar'); }, 1400);
+                        } catch (e) { }
+                    });
+                    btnInserir.addEventListener('click', inserir);
+                    voltar.addEventListener('click', () => renderBusca(''));
+                    panel.querySelector('.fc-atualizar').addEventListener('click', () => {
+                        consultar(reg.cnpj, () => abrirFicha(reg, T('fc_falha_atualizar', 'Não deu para atualizar agora. Mostrando os dados salvos.')));
+                    });
+                    panel.onkeydown = (e) => {
+                        if (e.key === 'Escape') { e.preventDefault(); fechar(null); return; }
+                        if (e.key === 'Enter' && !e.target.closest('button')) { e.preventDefault(); inserir(); }
+                    };
+
+                    atualizarEstado();
+                    (checks[0] || btnInserir).focus();
+                };
+
+                // ── Início ───────────────────────────────────────────────────
+                Promise.all([
+                    S.listarClientes(),
+                    (async () => {
+                        try { return await chrome.storage.local.get(S.FICHA_PREFS_KEY); } catch (e) { return {}; }
+                    })()
+                ]).then(([lista, data]) => {
+                    if (fechado) return;
+                    clientes = lista;
+                    const p = data && data[S.FICHA_PREFS_KEY];
+                    if (p && Array.isArray(p.campos)) prefs = { campos: p.campos, formato: p.formato === 'valor' ? 'valor' : 'rotulo' };
+                    const dig = digitosCNPJ(cnpjInicial);
+                    if (dig.length === 14) {
+                        const salvo = clientes.find(c => c.cnpj === dig);
+                        if (salvo) abrirFicha(salvo);
+                        else consultar(dig, () => renderBusca(S.formatarCNPJ(dig), T('fc_nao_encontrado', 'CNPJ não encontrado. Confira os números e tente de novo.')));
+                    } else {
+                        renderBusca('');
+                    }
+                });
+            });
         }
 
         _showTextInputDialog(label, placeholder = '') {
@@ -3477,6 +4030,102 @@
             }
         }
 
+        // ==================== BARRA CONTEXTUAL (seleção) ====================
+        // Ctrl+Space com texto selecionado: guarda o que estava selecionado e
+        // onde, antes de a barra roubar o foco.
+        _capturarSelecao() {
+            try {
+                const ativo = document.activeElement;
+                if (ativo && (ativo.id === 'prompto-shadow-host' || ativo.tagName === 'IFRAME')) return null;
+                const tiposTexto = /^(text|search|url|tel|email|)$/i;
+                if (ativo && (ativo.tagName === 'TEXTAREA' || (ativo.tagName === 'INPUT' && tiposTexto.test(ativo.type || '')))) {
+                    const ini = ativo.selectionStart;
+                    const fim = ativo.selectionEnd;
+                    if (ini == null || fim <= ini) return null;
+                    return {
+                        texto: ativo.value.slice(ini, fim), alvo: 'campo', el: ativo, ini, fim,
+                        editavel: !ativo.readOnly && !ativo.disabled
+                    };
+                }
+                const sel = window.getSelection();
+                if (!sel || sel.rangeCount === 0 || sel.isCollapsed) return null;
+                const texto = sel.toString();
+                if (!texto.trim()) return null;
+                const range = sel.getRangeAt(0).cloneRange();
+                const no = range.commonAncestorContainer;
+                const elem = no.nodeType === 1 ? no : no.parentElement;
+                const editavel = !!(elem && elem.isContentEditable);
+                let host = null;
+                if (editavel) {
+                    host = (ativo && ativo.isContentEditable && ativo.contains(elem)) ? ativo : elem;
+                    while (host.parentElement && host.parentElement.isContentEditable) host = host.parentElement;
+                }
+                return { texto, alvo: editavel ? 'rico' : 'pagina', el: host, range, editavel };
+            } catch (e) {
+                return null;
+            }
+        }
+
+        /**
+         * Escreve `out` no lugar da seleção capturada. `como`: 'substituir',
+         * 'depois' (insere logo após a seleção) ou 'restaurar' (só devolve a
+         * seleção, sem escrever). Usa execCommand('insertText') para manter o
+         * desfazer (Ctrl+Z) do campo; se falhar, cai na edição direta.
+         */
+        _aplicarNaSelecao(ctx, out, como) {
+            if (!ctx) return;
+            try {
+                let texto = '';
+                if (como === 'depois') {
+                    texto = (String(out).includes('\n') ? '\n' : ' ') + out;
+                } else if (como !== 'restaurar') {
+                    // A seleção pode trazer espaços nas pontas: eles ficam.
+                    const ini = ctx.texto.match(/^\s*/)[0];
+                    const fim = ctx.texto.match(/\s*$/)[0];
+                    texto = ini + out + fim;
+                }
+                if (ctx.alvo === 'campo') {
+                    const el = ctx.el;
+                    el.focus();
+                    if (como === 'depois') el.setSelectionRange(ctx.fim, ctx.fim);
+                    else el.setSelectionRange(ctx.ini, ctx.fim);
+                    if (como === 'restaurar') return;
+                    if (!document.execCommand('insertText', false, texto)) {
+                        el.setRangeText(texto, el.selectionStart, el.selectionEnd, 'end');
+                        el.dispatchEvent(new Event('input', { bubbles: true }));
+                    }
+                    return;
+                }
+                if (ctx.el && ctx.el.focus) ctx.el.focus();
+                const sel = window.getSelection();
+                const r = ctx.range.cloneRange();
+                if (como === 'depois') r.collapse(false);
+                sel.removeAllRanges();
+                sel.addRange(r);
+                if (como === 'restaurar' || !ctx.editavel) return;
+                if (!document.execCommand('insertText', false, texto)) {
+                    r.deleteContents();
+                    r.insertNode(document.createTextNode(texto));
+                }
+            } catch (e) { }
+        }
+
+        _toastRapido(msg) {
+            this.ensureShadowRoot();
+            if (!this.shadowRoot) return;
+            const el = document.createElement('div');
+            el.setAttribute('role', 'status');
+            el.style.cssText = 'position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:2147483647;'
+                + 'padding:9px 16px;border-radius:10px;font:600 13px var(--font-main, system-ui, sans-serif);'
+                + 'color:var(--text, #F7FAFC);background:var(--surface, rgba(22,22,28,0.95));'
+                + 'border:1px solid var(--border, rgba(255,255,255,0.12));box-shadow:0 10px 30px rgba(0,0,0,0.35);'
+                + 'transition:opacity 200ms ease;';
+            el.textContent = msg;
+            this.shadowRoot.appendChild(el);
+            setTimeout(() => { el.style.opacity = '0'; }, 1300);
+            setTimeout(() => el.remove(), 1550);
+        }
+
         // ==================== BANGS (Ctrl+Space) ====================
         // Apps onde Ctrl+Space é atalho nativo: não sequestrar a tecla.
         // Google Sheets: Ctrl+Space seleciona a coluna inteira.
@@ -3513,6 +4162,11 @@
             const bangs = this.bangList || [];
             const T = (k, fb) => this.t(k) || fb;
             const rotulo = T('bang_dialog_label', 'Atalhos rápidos');
+            // Seleção capturada ANTES de a barra roubar o foco.
+            const ctxSel = this._capturarSelecao();
+            const analise = ctxSel ? PromptoShared.analisarSelecao(ctxSel.texto) : null;
+            let modo = analise ? 'selecao' : 'bangs';
+            const TS = (k, fb) => { const v = this.t(k); return (v && v !== k) ? v : fb; };
 
             const bar = document.createElement('div');
             bar.id = 'prompto-bang-bar';
@@ -3661,6 +4315,45 @@
                         border-radius: 4px; padding: 1px 5px; margin: 0 2px;
                     }
 
+                    #prompto-bang-bar .sel-ctx {
+                        display: flex; align-items: center; gap: 8px; min-width: 0;
+                        padding: 8px 16px; font-size: 12.5px;
+                        background: rgba(127,127,127,0.06);
+                        border-top: 1px solid var(--border, rgba(255,255,255,0.1));
+                        border-bottom: 1px solid var(--border, rgba(255,255,255,0.1));
+                    }
+                    #prompto-bang-bar .sel-ctx[hidden] { display: none; }
+                    #prompto-bang-bar .sel-tipo { font-weight: 700; color: var(--primary, #00E6CC); white-space: nowrap; }
+                    :host([data-theme-mode="light"]) #prompto-bang-bar .sel-tipo { color: #00806F; }
+                    #prompto-bang-bar .sel-valor {
+                        min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+                        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+                        color: var(--text, #F7FAFC);
+                    }
+                    #prompto-bang-bar .sel-info { white-space: nowrap; color: var(--text-muted, #94A3B8); }
+                    #prompto-bang-bar .sel-info.ok { color: #22c55e; }
+                    #prompto-bang-bar .sel-info.erro { color: #f87171; }
+                    :host([data-theme-mode="light"]) #prompto-bang-bar .sel-info.ok { color: #15803d; }
+                    :host([data-theme-mode="light"]) #prompto-bang-bar .sel-info.erro { color: #b91c1c; }
+                    #prompto-bang-bar .sel-tab { margin-left: auto; white-space: nowrap; font-size: 11px; color: var(--text-muted, #94A3B8); }
+                    #prompto-bang-bar .sel-ctx kbd {
+                        font-family: var(--font-main, inherit); font-size: 10.5px;
+                        border: 1px solid var(--border, rgba(255,255,255,0.1));
+                        border-radius: 4px; padding: 1px 5px;
+                    }
+                    #prompto-bang-bar .sel-nome {
+                        flex: 0 0 auto; font-size: 13.5px; font-weight: 600;
+                        color: var(--text, #F7FAFC);
+                    }
+                    #prompto-bang-bar .sel-prev {
+                        margin-left: auto; min-width: 0; max-width: 64%;
+                        font-size: 12.5px; color: var(--text-muted, #94A3B8); text-align: right;
+                        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+                    }
+                    #prompto-bang-bar .bang-item.ativo .sel-prev { color: var(--text, #F7FAFC); }
+                    #prompto-bang-bar .sel-item.sel-off .sel-nome { opacity: 0.6; }
+                    #prompto-bang-bar .sel-item.sel-off .sel-prev { font-style: italic; }
+
                     @media (prefers-reduced-motion: reduce) {
                         #prompto-bang-bar .bang-item { transition: none !important; }
                     }
@@ -3680,6 +4373,7 @@
                         <input class="bang-input" type="text" role="combobox" aria-expanded="true" aria-autocomplete="list" aria-controls="prompto-bang-listbox" spellcheck="false" autocomplete="off" />
                         <span class="bang-kbd">Esc</span>
                     </div>
+                    <div class="sel-ctx" hidden></div>
                     <div class="bang-list" id="prompto-bang-listbox" role="listbox"></div>
                     <div class="bang-foot">
                         <span><kbd>&uarr;</kbd><kbd>&darr;</kbd> <kbd>Enter</kbd></span>
@@ -3748,7 +4442,59 @@
                 return comeca.concat(contem);
             };
 
+            // ⏰ Despertador: "2h conferir retorno", "timer 30", "14:30 reunião".
+            // Só casa quando o texto começa por um tempo com unidade (ou por
+            // timer/lembrete), então nunca engole um bang comum.
+            const lerLembrete = () => (PromptoShared.lerLembrete ? PromptoShared.lerLembrete(input.value) : null);
+            const renderLembrete = (r) => {
+                if (r.incompleto) {
+                    showMsg('⏰ ' + T(r.foraDoLimite ? 'lem_fora_limite' : 'lem_dica',
+                        r.foraDoLimite ? 'Use de 1 minuto a 7 dias' : 'Lembrete: digite um tempo — 2h, 30m, 1h30 ou 14:30'), '');
+                    return;
+                }
+                list.innerHTML = '';
+                const item = document.createElement('div');
+                item.className = 'bang-item ativo';
+                item.id = 'prompto-bang-opt-0';
+                item.setAttribute('role', 'option');
+                item.setAttribute('aria-selected', 'true');
+                const strong = document.createElement('b');
+                strong.className = 'bang-trigger';
+                strong.textContent = '⏰ ' + PromptoShared.formatarDuracao(r.ms);
+                const nome = document.createElement('span');
+                nome.className = 'bang-nome';
+                const hora = PromptoShared.formatarHoraLembrete(r.quando, Date.now(), this.currentLang || 'pt-BR');
+                nome.textContent = T('lem_lembrar_em', 'Lembrar em') + ' ' + hora +
+                    (r.texto ? ' — ' + r.texto : ' — ' + T('lem_desta_pagina', 'com esta página'));
+                nome.title = nome.textContent;
+                item.appendChild(strong);
+                item.appendChild(nome);
+                item.addEventListener('click', () => criarLembrete());
+                list.appendChild(item);
+                input.setAttribute('aria-activedescendant', item.id);
+                count.textContent = '↵';
+            };
+            const criarLembrete = () => {
+                const r = lerLembrete(); // relê: o "agora" é o do Enter
+                if (!r || r.incompleto) { if (r) renderLembrete(r); return; }
+                chrome.runtime.sendMessage({
+                    action: 'lembreteCriar', quando: r.quando, texto: r.texto,
+                    url: location.href, titulo: document.title, origem: 'barra'
+                }, (resp) => {
+                    if (chrome.runtime.lastError || !resp || !resp.ok) {
+                        showMsg('⏰ ' + T('lem_erro_criar', 'Não foi possível criar o lembrete'), '');
+                        return;
+                    }
+                    const hora = PromptoShared.formatarHoraLembrete(resp.lembrete.quando, Date.now(), this.currentLang || 'pt-BR');
+                    showMsg('⏰ ' + T('lem_criado', 'Lembrete criado para') + ' ' + hora, '');
+                    setTimeout(() => bar.remove(), 900);
+                });
+            };
+
             const render = () => {
+                if (modo === 'selecao') { renderSelecao(); return; }
+                const lem = lerLembrete();
+                if (lem) { renderLembrete(lem); return; }
                 if (!bangs.length) {
                     showMsg(T('bang_no_bangs', 'Nenhum bang cadastrado. Crie um na Central de Links (S360).'), '');
                     return;
@@ -3807,6 +4553,7 @@
             };
 
             const openSelected = () => {
+                if (lerLembrete()) { criarLembrete(); return; }
                 const p = parse(input.value);
                 const filtrados = currentFiltered();
                 // Sem nada digitado: abre o item destacado (comportamento de palette)
@@ -3821,9 +4568,264 @@
                 abrirEntry(entry, p.query);
             };
 
+            // ── Modo seleção (barra contextual) ─────────────────────────────
+            // Com texto selecionado, a barra abre com ações para aquele dado
+            // (CNPJ, valor, data...). Tab alterna entre as ações e os bangs.
+            const tagline = bar.querySelector('.bang-tagline');
+            const ctxBox = bar.querySelector('.sel-ctx');
+            const foot = bar.querySelector('.bang-foot');
+            const footBangs = foot.innerHTML;
+            const S = PromptoShared;
+            const ICONE = { cnpj: '🏢', cpf: '🪪', nfe: '🧾', cep: '📮', data: '📅', valor: '💰', texto: '✏️' };
+            const TIPO_PT = { cnpj: 'CNPJ', cpf: 'CPF', nfe: 'Chave NF-e', cep: 'CEP', data: 'Data', valor: 'Valor', texto: 'Texto' };
+            const previas = {};   // id da ação → texto já calculado
+            let pendente = null;  // ação esperando o número de dias úteis
+            let previaN = null;
+            let acoesVisiveis = [];
+
+            const nomeAcao = (a) => TS('sel_acao_' + a.id, a.id);
+            const kbd = (t) => { const k = document.createElement('kbd'); k.textContent = t; return k; };
+
+            const aplicarModoUI = () => {
+                if (modo !== 'selecao') {
+                    tagline.textContent = T('bang_brand_tagline', 'Bang! do Prompto');
+                    input.placeholder = T('bang_placeholder', 'adp ou adp folha de ponto...');
+                    ctxBox.hidden = true;
+                    foot.innerHTML = footBangs;
+                    if (analise) {
+                        const volta = document.createElement('span');
+                        volta.append(kbd('Tab'), ' ' + TS('sel_voltar_acoes', 'ações da seleção'));
+                        foot.insertBefore(volta, foot.lastElementChild);
+                    }
+                    return;
+                }
+                tagline.textContent = TS('sel_tagline', 'Ações na seleção');
+                input.placeholder = pendente
+                    ? TS('sel_pede_dias', 'Quantos dias úteis? Ex.: 15 ou -5')
+                    : TS('sel_placeholder', 'Filtrar ações...');
+                ctxBox.hidden = false;
+                ctxBox.innerHTML = '';
+                const tipo = document.createElement('span');
+                tipo.className = 'sel-tipo';
+                tipo.textContent = `${ICONE[analise.tipo] || ''} ${TS('sel_tipo_' + analise.tipo, TIPO_PT[analise.tipo])}`;
+                const valor = document.createElement('span');
+                valor.className = 'sel-valor';
+                valor.textContent = analise.exibicao;
+                valor.title = analise.exibicao;
+                ctxBox.append(tipo, valor);
+                if (analise.info) {
+                    const info = document.createElement('span');
+                    info.className = 'sel-info';
+                    if (analise.info === 'valido') { info.classList.add('ok'); info.textContent = '✓ ' + TS('sel_valido', 'válido'); }
+                    else if (analise.info === 'invalido') { info.classList.add('erro'); info.textContent = '✗ ' + TS('sel_invalido', 'dígito não confere'); }
+                    else info.textContent = analise.info;
+                    ctxBox.appendChild(info);
+                }
+                const tab = document.createElement('span');
+                tab.className = 'sel-tab';
+                tab.append(kbd('Tab'), ' ' + TS('sel_ir_bangs', 'bangs'));
+                ctxBox.appendChild(tab);
+
+                foot.innerHTML = '';
+                const dica = document.createElement('span');
+                if (ctxSel.editavel) {
+                    dica.append(kbd('Enter'), ' ' + TS('sel_substitui', 'substitui') + ' · ',
+                        kbd('Shift+Enter'), ' ' + TS('sel_insere_depois', 'insere depois') + ' · ',
+                        kbd('Ctrl+C'), ' ' + TS('sel_copia', 'copia'));
+                } else {
+                    dica.append(kbd('Enter'), ' ' + TS('sel_copia', 'copia') + ' · ' + TS('sel_so_leitura', 'texto da página não é editável'));
+                }
+                foot.appendChild(dica);
+            };
+
+            const previaDe = (a) => {
+                if (pendente) {
+                    return previaN
+                        ? { nome: TS('sel_n_dias_uteis', '{n} dias úteis').split('{n}').join(String(previaN.n)), texto: previaN.texto || '—' }
+                        : { nome: nomeAcao(a), texto: TS('sel_prev_digite_n', 'digite o número de dias') };
+                }
+                if (a.especial === 'ficha') return { texto: TS('sel_prev_ficha', 'abre a ficha do cliente') };
+                if (a.especial === 'cnpj' || a.especial === 'cep') return { texto: TS('sel_prev_consulta', 'consulta ao escolher') };
+                if (a.especial === 'dias_uteis') return { texto: TS('sel_prev_pede_n', 'pergunta quantos dias') };
+                if (!(a.id in previas)) return { texto: '…' };
+                const v = previas[a.id];
+                if (!v) return { texto: a.vazio ? TS(a.vazio, '—') : '—', off: true };
+                return { texto: v };
+            };
+
+            const renderSelecao = () => {
+                const filtro = S._semAcento(input.value).trim();
+                acoesVisiveis = pendente
+                    ? [pendente]
+                    : analise.acoes.filter(a => !filtro || S._semAcento(nomeAcao(a)).includes(filtro));
+                count.textContent = '';
+                if (!acoesVisiveis.length) {
+                    showMsg(analise.acoes.length
+                        ? TS('sel_sem_resultado', 'Nenhuma ação com esse nome')
+                        : TS('sel_sem_acoes', 'Nada a fazer com esta seleção'),
+                    TS('sel_dica_tab', 'Tab abre os bangs.'));
+                    return;
+                }
+                if (sel >= acoesVisiveis.length) sel = acoesVisiveis.length - 1;
+                if (sel < 0) sel = 0;
+                list.innerHTML = '';
+                acoesVisiveis.forEach((a, i) => {
+                    const p = previaDe(a);
+                    const item = document.createElement('div');
+                    item.className = 'bang-item sel-item' + (p.off ? ' sel-off' : '');
+                    item.id = 'prompto-bang-opt-' + i;
+                    item.setAttribute('role', 'option');
+                    item.setAttribute('aria-selected', 'false');
+                    const nome = document.createElement('span');
+                    nome.className = 'sel-nome';
+                    nome.textContent = p.nome || nomeAcao(a);
+                    const prev = document.createElement('span');
+                    prev.className = 'sel-prev';
+                    prev.textContent = p.texto;
+                    prev.title = p.texto;
+                    item.append(nome, prev);
+                    item.addEventListener('click', (ev) => { sel = i; executar(a, ev.shiftKey ? 'depois' : 'substituir'); });
+                    item.addEventListener('mouseenter', () => { if (sel !== i) { sel = i; marcarAtivo(false); } });
+                    list.appendChild(item);
+                });
+                marcarAtivo(true);
+            };
+
+            const calcularPrevias = async () => {
+                for (const a of analise.acoes) {
+                    if (!a.especial) previas[a.id] = await S.resolverAcaoSelecao(a);
+                }
+                if (modo === 'selecao' && bar.isConnected) render();
+            };
+
+            const modeloDias = (n) => `{{dias_uteis:${pendente.data}|${n > 0 ? '+' : ''}${n}}}`;
+            const lerN = () => parseInt(String(input.value).replace(/[^\d-]/g, ''), 10);
+            const atualizarPreviaN = async () => {
+                const n = lerN();
+                if (!isFinite(n) || n === 0) { previaN = null; render(); return; }
+                const texto = await S.resolverAcaoSelecao({ modelo: modeloDias(n) });
+                if (lerN() !== n || !pendente) return; // o usuário já digitou outra coisa
+                previaN = { n, texto };
+                if (bar.isConnected) render();
+            };
+
+            const concluir = async (out, como) => {
+                if (como === 'copiar' || !ctxSel.editavel) {
+                    try { await navigator.clipboard.writeText(out); } catch (e) { }
+                    bar.remove();
+                    this._aplicarNaSelecao(ctxSel, null, 'restaurar');
+                    this._toastRapido('✓ ' + TS('sel_copiado', 'Copiado'));
+                    return;
+                }
+                bar.remove();
+                this._aplicarNaSelecao(ctxSel, out, como);
+            };
+
+            const executar = async (a, como) => {
+                if (!a) return;
+                if (pendente) {
+                    const n = lerN();
+                    if (!isFinite(n) || n === 0) { input.focus(); return; }
+                    const out = await S.resolverAcaoSelecao({ modelo: modeloDias(n) });
+                    if (out) await concluir(out, como);
+                    return;
+                }
+                if (a.especial === 'dias_uteis') {
+                    pendente = a;
+                    previaN = null;
+                    input.value = '';
+                    sel = 0;
+                    aplicarModoUI();
+                    render();
+                    input.focus();
+                    return;
+                }
+                if (a.especial === 'ficha') {
+                    bar.remove();
+                    const out = await this.showFichaCliente(analise.cnpj);
+                    if (out === null) this._aplicarNaSelecao(ctxSel, null, 'restaurar');
+                    else await concluir(out, como);
+                    return;
+                }
+                if (a.especial === 'cnpj' || a.especial === 'cep') {
+                    const prev = list.querySelector(`#prompto-bang-opt-${sel} .sel-prev`);
+                    if (prev) prev.textContent = '⏳ ' + TS('sel_consultando', 'consultando...');
+                    let out;
+                    if (a.especial === 'cnpj') {
+                        out = await this._fetchCNPJ(analise.cnpj, a.campo);
+                    } else if (a.campo === 'cidade_uf') {
+                        let d = null;
+                        try { d = await S.lookupCEP(analise.cep); } catch (e) { d = null; }
+                        out = d ? [d.localidade, d.uf].filter(Boolean).join('/') : '[CEP não encontrado]';
+                    } else {
+                        out = await this._fetchCEP(analise.cep, a.campo);
+                    }
+                    if (!bar.isConnected) return;
+                    if (!out || /^\[/.test(out)) { if (prev) prev.textContent = out || '—'; return; }
+                    await concluir(out, como);
+                    return;
+                }
+                const out = (a.id in previas) ? previas[a.id] : await S.resolverAcaoSelecao(a);
+                if (out) await concluir(out, como);
+            };
+
+            const trocarModo = () => {
+                if (!analise) return;
+                modo = modo === 'selecao' ? 'bangs' : 'selecao';
+                pendente = null;
+                previaN = null;
+                input.value = '';
+                sel = 0;
+                selMoved = false;
+                aplicarModoUI();
+                render();
+                input.focus();
+            };
+
+            // Devolve true quando a tecla foi tratada pelo modo seleção.
+            const tratarTeclaSelecao = (e) => {
+                if (e.key === 'Escape') {
+                    e.preventDefault();
+                    if (pendente) {
+                        pendente = null;
+                        previaN = null;
+                        input.value = '';
+                        aplicarModoUI();
+                        render();
+                        return true;
+                    }
+                    bar.remove();
+                    this._aplicarNaSelecao(ctxSel, null, 'restaurar');
+                    return true;
+                }
+                if (e.key === 'Tab') { e.preventDefault(); trocarModo(); return true; }
+                const n = acoesVisiveis.length;
+                const mover = (novo) => { e.preventDefault(); if (n) { sel = novo; marcarAtivo(true); } return true; };
+                if (e.key === 'ArrowDown') return mover(Math.min(sel + 1, n - 1));
+                if (e.key === 'ArrowUp') return mover(Math.max(sel - 1, 0));
+                if (e.key === 'Home') return mover(0);
+                if (e.key === 'End') return mover(n - 1);
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    executar(acoesVisiveis[sel], e.shiftKey ? 'depois' : (e.ctrlKey || e.metaKey ? 'copiar' : 'substituir'));
+                    return true;
+                }
+                if ((e.key === 'c' || e.key === 'C') && (e.ctrlKey || e.metaKey) && input.selectionStart === input.selectionEnd) {
+                    e.preventDefault();
+                    executar(acoesVisiveis[sel], 'copiar');
+                    return true;
+                }
+                return false;
+            };
+
+            input.addEventListener('input', () => { if (modo === 'selecao' && pendente) atualizarPreviaN(); });
+            aplicarModoUI();
+            if (analise) calcularPrevias();
+
             input.addEventListener('input', () => { sel = 0; selMoved = false; render(); });
 
             input.addEventListener('keydown', (e) => {
+                if (modo === 'selecao' && tratarTeclaSelecao(e)) return;
                 if (e.key === 'Escape') { e.preventDefault(); bar.remove(); return; }
                 const filtrados = currentFiltered();
                 if (e.key === 'ArrowDown') {
@@ -3839,8 +4841,10 @@
                     e.preventDefault();
                     if (filtrados.length) { sel = filtrados.length - 1; selMoved = true; marcarAtivo(true); }
                 } else if (e.key === 'Tab') {
-                    // Diálogo modal: o input é o único controle, o foco não escapa
+                    // Diálogo modal: o input é o único controle, o foco não escapa.
+                    // Com seleção, Tab volta para as ações dela.
                     e.preventDefault();
+                    if (analise) trocarModo();
                 } else if (e.key === 'Enter') {
                     e.preventDefault();
                     openSelected();

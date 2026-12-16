@@ -902,6 +902,507 @@ const PromptoShared = {
     },
 
     // ========================================
+    // 🗂️ FICHA DE CLIENTE — {{ficha_cliente}}
+    // ========================================
+    // Todo CNPJ consultado fica salvo localmente (chave `clientes_v1`) para que
+    // a ficha encontre o cliente pelo nome, sem rede: as APIs públicas só
+    // buscam por CNPJ.
+
+    CLIENTES_KEY: 'clientes_v1',
+    CLIENTES_MAX: 300,
+    FICHA_PREFS_KEY: 'ficha_cliente_prefs',
+
+    /** Campos da ficha na ordem em que aparecem; `padrao` = marcado na 1ª vez. */
+    FICHA_CAMPOS: [
+        { id: 'cnpj', padrao: true },
+        { id: 'razao', padrao: true },
+        { id: 'fantasia', padrao: false },
+        { id: 'endereco', padrao: true },
+        { id: 'cep', padrao: false },
+        { id: 'municipio', padrao: false },
+        { id: 'cnae', padrao: true },
+        { id: 'abertura', padrao: true },
+        { id: 'situacao', padrao: false },
+        { id: 'natureza', padrao: false },
+        { id: 'capital', padrao: false },
+        { id: 'socios', padrao: false },
+        { id: 'regime', padrao: false },
+        { id: 'porte', padrao: false },
+        { id: 'telefone', padrao: false },
+        { id: 'email', padrao: false }
+    ],
+
+    _semAcento(s) {
+        return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+    },
+
+    formatarCNPJ(cnpj) {
+        const d = String(cnpj || '').replace(/\D/g, '');
+        return d.length === 14 ? d.replace(/(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})/, '$1.$2.$3/$4-$5') : String(cnpj || '');
+    },
+
+    /** Payload do CNPJ reduzido ao que a ficha usa (~1 KB por cliente). */
+    _clienteEnxuto(d) {
+        const dados = d || {};
+        const chaves = ['razao_social', 'nome_fantasia', 'logradouro', 'numero', 'complemento', 'bairro',
+            'municipio', 'uf', 'cep', 'cnae_fiscal', 'cnae_fiscal_descricao', 'descricao_situacao_cadastral',
+            'data_situacao_cadastral', 'ddd_telefone_1', 'email', 'opcao_pelo_simples', 'opcao_pelo_mei',
+            'porte', 'porte_empresa', 'data_inicio_atividade', 'data_abertura', 'capital_social',
+            'natureza_juridica', 'codigo_natureza_juridica'];
+        const out = {};
+        chaves.forEach((k) => {
+            if (dados[k] !== undefined && dados[k] !== null && dados[k] !== '') out[k] = dados[k];
+        });
+        if (Array.isArray(dados.regime_tributario)) {
+            const lista = dados.regime_tributario.filter((r) => r && r.forma_de_tributacao);
+            if (lista.length) {
+                const ultimo = lista.reduce((a, b) => ((Number(b.ano) || 0) >= (Number(a.ano) || 0) ? b : a));
+                out.regime_tributario = [{ ano: ultimo.ano, forma_de_tributacao: ultimo.forma_de_tributacao }];
+            }
+        }
+        const socios = this._cnpjSocios(dados);
+        if (socios.length) out.qsa = socios.map((s) => ({ nome_socio: s.nome, qualificacao_socio: s.qualificacao }));
+        return out;
+    },
+
+    /** Clientes salvos, do usado mais recentemente para o mais antigo. */
+    async listarClientes() {
+        try {
+            const data = await chrome.storage.local.get(this.CLIENTES_KEY);
+            const lista = Array.isArray(data[this.CLIENTES_KEY]) ? data[this.CLIENTES_KEY] : [];
+            return lista
+                .filter((c) => c && typeof c.cnpj === 'string' && c.dados)
+                .sort((a, b) => (b.usadoEm || 0) - (a.usadoEm || 0));
+        } catch (e) {
+            return [];
+        }
+    },
+
+    /**
+     * Salva (ou atualiza) um cliente a partir do payload do CNPJ e o põe no
+     * topo da lista. Sem `d`, só marca como usado agora um cliente já salvo.
+     * Guarda no máximo CLIENTES_MAX (sai o usado há mais tempo).
+     */
+    async salvarCliente(cnpj, d) {
+        const digitos = String(cnpj || '').replace(/\D/g, '');
+        if (digitos.length !== 14) return null;
+        try {
+            const lista = await this.listarClientes();
+            const anterior = lista.find((c) => c.cnpj === digitos);
+            if (!d && !anterior) return null;
+            const agora = Date.now();
+            const reg = d
+                ? { cnpj: digitos, dados: this._clienteEnxuto(d), atualizadoEm: agora, usadoEm: agora }
+                : Object.assign({}, anterior, { usadoEm: agora });
+            const nova = [reg].concat(lista.filter((c) => c.cnpj !== digitos)).slice(0, this.CLIENTES_MAX);
+            await chrome.storage.local.set({ [this.CLIENTES_KEY]: nova });
+            return reg;
+        } catch (e) {
+            return null;
+        }
+    },
+
+    /** Filtra clientes salvos pelo nome (sem acento, todas as palavras) ou por dígitos do CNPJ. */
+    buscarClientes(lista, termo, limite = 8) {
+        const texto = this._semAcento(termo).trim();
+        if (!texto) return lista.slice(0, limite);
+        const digitos = String(termo || '').replace(/\D/g, '');
+        const palavras = texto.split(/\s+/).filter(Boolean);
+        return lista.filter((c) => {
+            const nome = this._semAcento(`${c.dados.razao_social || ''} ${c.dados.nome_fantasia || ''}`);
+            if (palavras.every((p) => nome.includes(p))) return true;
+            return digitos.length >= 3 && c.cnpj.includes(digitos);
+        }).slice(0, limite);
+    },
+
+    /** Valor de cada campo da ficha, já formatado (campo ausente = ''). */
+    fichaClienteValores(cnpj, d) {
+        const dados = d || {};
+        const numero = dados.numero || 'S/N';
+        const complemento = dados.complemento ? `, ${dados.complemento}` : '';
+        const cepDig = String(dados.cep || '').replace(/\D/g, '');
+        const cep = cepDig.length === 8 ? cepDig.replace(/(\d{5})(\d{3})/, '$1-$2') : String(dados.cep || '');
+        const cidadeUf = [dados.municipio, dados.uf].filter(Boolean).join('/');
+        const endereco = dados.logradouro
+            ? `${dados.logradouro}, ${numero}${complemento}${dados.bairro ? ` — ${dados.bairro}` : ''}`
+                + `${cidadeUf ? `, ${cidadeUf}` : ''}${cep ? ` — CEP: ${cep}` : ''}`
+            : '';
+        const cnaeDig = String(dados.cnae_fiscal || '').replace(/\D/g, '');
+        const cnaeCod = cnaeDig.length === 7 ? cnaeDig.replace(/(\d{4})(\d)(\d{2})/, '$1-$2/$3') : cnaeDig;
+        const cnae = [cnaeCod, dados.cnae_fiscal_descricao].filter(Boolean).join(' – ');
+        const tel = String(dados.ddd_telefone_1 || '').replace(/\D/g, '');
+        const telefone = tel.length >= 10 ? `(${tel.slice(0, 2)}) ${tel.slice(2)}` : tel;
+        const regime = this.cnpjRegime(dados);
+        return {
+            cnpj: this.formatarCNPJ(cnpj),
+            razao: dados.razao_social || '',
+            fantasia: dados.nome_fantasia || '',
+            endereco,
+            cep,
+            municipio: cidadeUf,
+            cnae,
+            abertura: this.cnpjAbertura(dados),
+            situacao: dados.descricao_situacao_cadastral || '',
+            natureza: this._cnpjNatureza(dados),
+            capital: this.cnpjCampoSocietario(dados, 'capital') || '',
+            socios: this.cnpjCampoSocietario(dados, 'socios') || '',
+            regime: regime.regime === 'Não informado' ? '' : regime.regime,
+            porte: regime.porte,
+            telefone,
+            email: String(dados.email || '').toLowerCase()
+        };
+    },
+
+    /**
+     * Texto final da ficha. `formato`: 'rotulo' ("CNPJ: ...") ou 'valor'.
+     * `rotulos` mapeia id → rótulo já traduzido. Campos vazios ficam de fora.
+     */
+    formatarFichaCliente(valores, campos, formato, rotulos) {
+        return campos
+            .filter((id) => valores[id])
+            .map((id) => (formato === 'valor' ? valores[id] : `${rotulos[id] || id}: ${valores[id]}`))
+            .join('\n');
+    },
+
+    // ========================================
+    // 🗂️ SUGESTÕES DO CAMPO "GRUPO"
+    // ========================================
+    // O <datalist> nativo não abre dentro do popup de extensão do Chrome, então
+    // o campo Grupo ficava sem a lista dos grupos existentes. Esta lista própria
+    // funciona no popup e no painel: abre ao focar, filtra sem acento enquanto
+    // digita, e aceita ↑↓, Enter, Esc e clique.
+
+    sugestoesDeGrupo(input, obterGrupos) {
+        if (!input || input._promptoGrupos) return;
+        input._promptoGrupos = true;
+        input.removeAttribute('list');
+        input.setAttribute('autocomplete', 'off');
+        input.setAttribute('role', 'combobox');
+        input.setAttribute('aria-autocomplete', 'list');
+        input.setAttribute('aria-expanded', 'false');
+
+        if (!document.getElementById('prompto-grupos-css')) {
+            const css = document.createElement('style');
+            css.id = 'prompto-grupos-css';
+            css.textContent = `
+                .prompto-grupos {
+                    position: fixed; z-index: 2147483000; margin: 0; padding: 4px; list-style: none;
+                    overflow-y: auto; border-radius: 10px;
+                    background: var(--surface-solid, #131722); color: var(--text, #f1f3f9);
+                    border: 1px solid var(--border, rgba(255,255,255,0.12));
+                    box-shadow: 0 12px 32px rgba(0,0,0,0.35);
+                    font: 500 13px var(--font-main, 'Plus Jakarta Sans', system-ui, sans-serif);
+                }
+                .prompto-grupos[hidden] { display: none; }
+                .prompto-grupos li {
+                    padding: 7px 10px; border-radius: 7px; cursor: pointer;
+                    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+                }
+                .prompto-grupos li.ativo {
+                    background: color-mix(in srgb, var(--primary, #2563eb) 22%, transparent);
+                }
+                @media (hover: hover) and (pointer: fine) {
+                    .prompto-grupos li:hover:not(.ativo) { background: rgba(127,127,127,0.14); }
+                }`;
+            document.head.appendChild(css);
+        }
+
+        const lista = document.createElement('ul');
+        lista.className = 'prompto-grupos';
+        lista.id = (input.id || 'grupo') + '-sugestoes';
+        lista.setAttribute('role', 'listbox');
+        lista.hidden = true;
+        document.body.appendChild(lista);
+        input.setAttribute('aria-controls', lista.id);
+
+        let itens = [];
+        let ativo = -1;
+
+        const posicionar = () => {
+            const r = input.getBoundingClientRect();
+            const abaixo = window.innerHeight - r.bottom - 12;
+            lista.style.left = r.left + 'px';
+            lista.style.width = Math.max(r.width, 160) + 'px';
+            lista.style.maxHeight = Math.max(abaixo, 120) + 'px';
+            lista.style.top = (abaixo >= 120 ? r.bottom + 4 : Math.max(8, r.top - 4 - Math.min(lista.scrollHeight, 220))) + 'px';
+        };
+        const marcar = () => {
+            [...lista.children].forEach((li, i) => {
+                li.classList.toggle('ativo', i === ativo);
+                li.setAttribute('aria-selected', i === ativo ? 'true' : 'false');
+                if (i === ativo) li.scrollIntoView({ block: 'nearest' });
+            });
+            if (ativo >= 0) input.setAttribute('aria-activedescendant', lista.id + '-' + ativo);
+            else input.removeAttribute('aria-activedescendant');
+        };
+        const fechar = () => {
+            lista.hidden = true;
+            input.setAttribute('aria-expanded', 'false');
+            input.removeAttribute('aria-activedescendant');
+        };
+        const abrir = () => {
+            const termo = this._semAcento(input.value).trim();
+            const atual = input.value.trim();
+            itens = (obterGrupos() || [])
+                .filter((g) => g && g !== atual && (!termo || this._semAcento(g).includes(termo)))
+                .slice(0, 60);
+            if (!itens.length) { fechar(); return; }
+            lista.innerHTML = '';
+            itens.forEach((g, i) => {
+                const li = document.createElement('li');
+                li.id = lista.id + '-' + i;
+                li.setAttribute('role', 'option');
+                li.textContent = g;
+                li.title = g;
+                li.addEventListener('mousedown', (e) => { e.preventDefault(); escolher(g); });
+                lista.appendChild(li);
+            });
+            ativo = -1;
+            lista.hidden = false;
+            input.setAttribute('aria-expanded', 'true');
+            posicionar();
+            marcar();
+        };
+        let escolhendo = false;
+        const escolher = (g) => {
+            escolhendo = true;
+            input.value = g;
+            input.dispatchEvent(new Event('input', { bubbles: true })); // rascunho e afins
+            escolhendo = false;
+            fechar();
+        };
+
+        input.addEventListener('focus', abrir);
+        input.addEventListener('click', () => { if (lista.hidden) abrir(); });
+        input.addEventListener('input', () => { if (!escolhendo) abrir(); });
+        input.addEventListener('blur', () => setTimeout(fechar, 120));
+        input.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                e.preventDefault();
+                if (lista.hidden) { abrir(); if (lista.hidden) return; }
+                const n = itens.length;
+                ativo = e.key === 'ArrowDown' ? (ativo + 1) % n : (ativo <= 0 ? n - 1 : ativo - 1);
+                marcar();
+            } else if (e.key === 'Enter' && !lista.hidden && ativo >= 0) {
+                e.preventDefault();
+                escolher(itens[ativo]);
+            } else if (e.key === 'Escape' && !lista.hidden) {
+                // Fecha só a lista, sem fechar o editor do popup.
+                e.preventDefault();
+                e.stopPropagation();
+                fechar();
+            } else if (e.key === 'Tab') {
+                fechar();
+            }
+        });
+        window.addEventListener('resize', () => { if (!lista.hidden) posicionar(); });
+        document.addEventListener('scroll', () => { if (!lista.hidden) posicionar(); }, true);
+    },
+
+    // ========================================
+    // 🎯 BARRA CONTEXTUAL — Ctrl+Space com texto selecionado
+    // ========================================
+    // analisarSelecao() reconhece o que foi selecionado e devolve as ações.
+    // Cada ação tem `id` (rótulo via locales `sel_acao_<id>`) e uma destas
+    // formas de resultado, resolvidas por resolverAcaoSelecao():
+    //   - `resultado`: texto pronto;
+    //   - `modelo`: uma variável de documento ({{extenso:...}}), calculada
+    //     localmente por processarVariaveisDocumentos — mesma saída da variável;
+    //   - `especial`: a barra resolve (consulta de CNPJ/CEP, ficha, pedir N).
+
+    SELECAO_MAX: 2000,
+
+    validarCNPJ(cnpj) {
+        const d = String(cnpj || '').replace(/\D/g, '');
+        if (d.length !== 14 || /^(\d)\1{13}$/.test(d)) return false;
+        const dv = (base, pesos) => {
+            const soma = pesos.reduce((acc, p, i) => acc + Number(base[i]) * p, 0);
+            const r = soma % 11;
+            return r < 2 ? 0 : 11 - r;
+        };
+        const p1 = [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2];
+        const d1 = dv(d, p1);
+        const d2 = dv(d, [6].concat(p1));
+        return d1 === Number(d[12]) && d2 === Number(d[13]);
+    },
+
+    validarCPF(cpf) {
+        const d = String(cpf || '').replace(/\D/g, '');
+        if (d.length !== 11 || /^(\d)\1{10}$/.test(d)) return false;
+        const dv = (n) => {
+            let soma = 0;
+            for (let i = 0; i < n; i++) soma += Number(d[i]) * (n + 1 - i);
+            const r = (soma * 10) % 11;
+            return r === 10 ? 0 : r;
+        };
+        return dv(9) === Number(d[9]) && dv(10) === Number(d[10]);
+    },
+
+    formatarCPF(cpf) {
+        const d = String(cpf || '').replace(/\D/g, '');
+        return d.length === 11 ? d.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4') : String(cpf || '');
+    },
+
+    /** "maria DA silva e souza" → "Maria da Silva e Souza". */
+    textoTitulo(s) {
+        const menores = ['a', 'o', 'as', 'os', 'e', 'de', 'da', 'do', 'das', 'dos', 'em', 'na', 'no', 'nas', 'nos', 'por', 'para', 'com'];
+        return String(s || '').toLowerCase().replace(/[^\s]+/g, (p, pos) => {
+            if (pos > 0 && menores.includes(p)) return p;
+            return p.charAt(0).toUpperCase() + p.slice(1);
+        });
+    },
+
+    /**
+     * @param {string} bruto - texto selecionado
+     * @param {Date} [hoje]
+     * @returns {null|{tipo, exibicao, info, valido, acoes: Array}}
+     */
+    analisarSelecao(bruto, hoje = new Date()) {
+        const texto = String(bruto || '').trim();
+        if (!texto || texto.length > this.SELECAO_MAX) return null;
+        const hojeBR = this.formatarDataBR(hoje);
+        const soDigitosFormatados = /^[\d\s.\-/]+$/.test(texto);
+        const dig = texto.replace(/\D/g, '');
+
+        if (soDigitosFormatados && dig.length === 44) {
+            const m = (campo) => `{{nfe:${dig}${campo ? '|' + campo : ''}}}`;
+            return {
+                tipo: 'nfe', exibicao: dig.replace(/(\d{4})(?=\d)/g, '$1 '), info: '',
+                acoes: [
+                    { id: 'nfe_resumo', modelo: m('') },
+                    { id: 'nfe_numero', modelo: m('numero') },
+                    { id: 'nfe_serie', modelo: m('serie') },
+                    { id: 'nfe_cnpj', modelo: m('cnpj') },
+                    { id: 'nfe_emissao', modelo: m('emissao') },
+                    { id: 'nfe_uf', modelo: m('uf') },
+                    { id: 'so_numeros', resultado: dig }
+                ]
+            };
+        }
+
+        if (soDigitosFormatados && dig.length === 14 && this.validarCNPJ(dig)) {
+            return {
+                tipo: 'cnpj', exibicao: this.formatarCNPJ(dig), info: 'valido', cnpj: dig,
+                acoes: [
+                    { id: 'cnpj_ficha', especial: 'ficha' },
+                    { id: 'formatar', resultado: this.formatarCNPJ(dig) },
+                    { id: 'so_numeros', resultado: dig },
+                    { id: 'cnpj_razao', especial: 'cnpj', campo: 'razao' },
+                    { id: 'cnpj_endereco', especial: 'cnpj', campo: 'endereco' },
+                    { id: 'cnpj_completo', especial: 'cnpj', campo: 'completo' }
+                ]
+            };
+        }
+
+        if (soDigitosFormatados && dig.length === 11 && this.validarCPF(dig)) {
+            return {
+                tipo: 'cpf', exibicao: this.formatarCPF(dig), info: 'valido',
+                acoes: [
+                    { id: 'formatar', resultado: this.formatarCPF(dig) },
+                    { id: 'so_numeros', resultado: dig },
+                    { id: 'cpf_mascarar', resultado: `***.${dig.slice(3, 6)}.${dig.slice(6, 9)}-**` }
+                ]
+            };
+        }
+
+        // CPF/CNPJ com dígito errado: avisa em vez de tratar como valor ("doze bilhões").
+        const formatoCNPJ = /^\d{2}\.?\d{3}\.?\d{3}\/?\d{4}-?\d{2}$/.test(texto);
+        const formatoCPF = /^\d{3}\.?\d{3}\.?\d{3}-?\d{2}$/.test(texto);
+        if (formatoCNPJ || formatoCPF) {
+            const ehCNPJ = formatoCNPJ;
+            const fmt = ehCNPJ ? this.formatarCNPJ(dig) : this.formatarCPF(dig);
+            return {
+                tipo: ehCNPJ ? 'cnpj' : 'cpf', exibicao: fmt, info: 'invalido',
+                acoes: [{ id: 'formatar', resultado: fmt }, { id: 'so_numeros', resultado: dig }]
+            };
+        }
+
+        if (/^\d{5}-?\d{3}$/.test(texto)) {
+            const cep = `${dig.slice(0, 5)}-${dig.slice(5)}`;
+            return {
+                tipo: 'cep', exibicao: cep, info: '', cep: dig,
+                acoes: [
+                    { id: 'cep_endereco', especial: 'cep', campo: 'completo' },
+                    { id: 'cep_cidade', especial: 'cep', campo: 'cidade_uf' },
+                    { id: 'cep_ibge', especial: 'cep', campo: 'ibge' },
+                    { id: 'formatar', resultado: cep },
+                    { id: 'so_numeros', resultado: dig }
+                ]
+            };
+        }
+
+        const dt = /^\d{1,2}\/\d{1,2}\/\d{4}$/.test(texto) ? this.parseDataBR(texto) : null;
+        if (dt) {
+            const d = this.formatarDataBR(dt);
+            const passado = dt.getTime() <= new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate()).getTime();
+            const semana = ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado'][dt.getDay()];
+            const acoes = [
+                { id: 'data_extenso', modelo: `{{data_por_extenso:${d}}}` },
+                { id: 'data_ata', modelo: `{{data_ata:${d}}}` },
+                { id: 'data_semana', resultado: semana },
+                { id: 'data_mais_uteis', especial: 'dias_uteis', data: d },
+                { id: 'data_proximo_util', modelo: `{{proximo_dia_util:${d}}}` },
+                { id: 'data_feriado', resultado: this.nomeFeriado(dt) || '', vazio: 'sel_nao_feriado' }
+            ];
+            if (passado) {
+                acoes.push(
+                    { id: 'data_tempo', modelo: `{{tempo_casa:${d}}}` },
+                    { id: 'data_aviso', modelo: `{{avisoprevio:${d}|${hojeBR}}}` },
+                    { id: 'data_experiencia', modelo: `{{experiencia:${d}}}` },
+                    { id: 'data_ferias', modelo: `{{ferias:${d}}}` }
+                );
+            }
+            acoes.push({ id: 'formatar', resultado: d });
+            return { tipo: 'data', exibicao: d, info: semana, acoes };
+        }
+
+        // Números longos sem separador (matrícula, protocolo...) não são valor.
+        const pareceValor = (/^(R\$\s*)?-?(\d{1,3}(\.\d{3})+|\d{1,9})(,\d{1,2})?$/.test(texto))
+            || /^(R\$\s*)?\d+\.\d{1,2}$/.test(texto);
+        const n = pareceValor ? this.parseValorBR(texto.replace(/^R\$\s*/, '')) : null;
+        if (typeof n === 'number' && isFinite(n) && Math.abs(n) < 1e12) {
+            const arg = n.toFixed(2).replace('.', ',');
+            const acoes = [
+                { id: 'valor_extenso', modelo: `{{extenso:${arg}}}` },
+                { id: 'valor_com_extenso', modelo: `{{extenso:${arg}|valor}}` },
+                { id: 'valor_moeda', resultado: this.formatarMoeda(n) }
+            ];
+            if (Number.isInteger(n) && !/^R\$/.test(texto)) acoes.push({ id: 'numero_extenso', modelo: `{{extenso:${n}|numero}}` });
+            if (n > 0) acoes.push({ id: 'valor_inss', modelo: `{{inss:${arg}}}` }, { id: 'valor_irrf', modelo: `{{irrf:${arg}}}` });
+            return { tipo: 'valor', exibicao: this.formatarMoeda(n), info: '', acoes };
+        }
+
+        const semAcento = texto.normalize('NFD').replace(/[̀-ͯ]/g, '');
+        return {
+            tipo: 'texto', exibicao: texto.length > 60 ? texto.slice(0, 57) + '…' : texto, info: '',
+            acoes: [
+                { id: 'txt_maiusculas', resultado: texto.toUpperCase() },
+                { id: 'txt_minusculas', resultado: texto.toLowerCase() },
+                { id: 'txt_titulo', resultado: this.textoTitulo(texto) },
+                { id: 'txt_sem_acento', resultado: semAcento },
+                { id: 'txt_espacos', resultado: texto.replace(/[ \t]+/g, ' ').replace(/ *\n */g, '\n') }
+            ].filter((a) => a.resultado !== texto)
+        };
+    },
+
+    /** Resolve `resultado` / `modelo` (local). Ações `especial` voltam null: quem resolve é a barra. */
+    async resolverAcaoSelecao(acao) {
+        if (!acao) return null;
+        if (typeof acao.resultado === 'string') return acao.resultado;
+        if (acao.modelo) {
+            try {
+                const out = await this.processarVariaveisDocumentos(acao.modelo, {});
+                return out === acao.modelo ? null : out;
+            } catch (e) {
+                return null;
+            }
+        }
+        return null;
+    },
+
+
+
+    // ========================================
     // ✍️ NÚMEROS E VALORES POR EXTENSO (pt-BR)
     // ========================================
 
@@ -1853,12 +2354,114 @@ const PromptoShared = {
             if (match) jsonText = match[1];
         }
         return JSON.parse(jsonText);
+    },
+
+    // ========================================
+    // ⏰ LEMBRETES (despertador)
+    // ========================================
+
+    /** Limites do despertador: 1 minuto a 7 dias. */
+    LEMBRETE_MIN_MS: 60 * 1000,
+    LEMBRETE_MAX_MS: 7 * 24 * 60 * 60 * 1000,
+
+    /**
+     * Lê um pedido de lembrete em texto livre. Usado pela barra de bangs, pelo
+     * omnibox e pela variável {{lembrete:...}} — o mesmo leitor nos três.
+     *
+     *   "2h conferir retorno"        → daqui a 2 horas
+     *   "timer 90m", "1h30 SPED"     → duração
+     *   "14:30 reunião", "às 16h"    → hora do relógio (amanhã se já passou)
+     *   "lembrar em 30 min ligar"    → palavra-chave + duração
+     *
+     * Sem palavra-chave, só reconhece quando o texto COMEÇA por um tempo com
+     * unidade (2h, 30m, 14:30) — para nunca engolir um bang comum.
+     *
+     * @returns {null|{incompleto:true}|{quando:number, ms:number, texto:string, tipo:'duracao'|'hora'}}
+     */
+    lerLembrete(bruto, agora = Date.now()) {
+        let s = String(bruto || '').trim().replace(/^[!⏰\s]+/, '');
+        if (!s) return null;
+        const chave = /^(timer|lembrete|lembrar|alarme|despertar|despertador|reminder|remind|alarm|recordatorio|erinnerung|нагадування)(?=\s|$)\s*/i;
+        const comChave = chave.test(s);
+        if (comChave) s = s.replace(chave, '');
+        s = s.replace(/^(em|daqui\s+a|daqui|in|en|dentro\s+de)\s+/i, '');
+
+        let ms = null;
+        let tipo = 'duracao';
+        let m;
+        const fim = '(?=[\\s,.;:!-]|$)';
+        if ((m = s.match(new RegExp('^(\\d{1,2}):(\\d{2})' + fim))) ||
+            (m = s.match(new RegExp('^(?:às|as|at|a\\s+las|um)\\s+(\\d{1,2})(?:[:h](\\d{2}))?h?' + fim, 'i')))) {
+            const h = Number(m[1]);
+            const min = Number(m[2] || 0);
+            if (h > 23 || min > 59) return comChave ? { incompleto: true } : null;
+            const alvo = new Date(agora);
+            alvo.setHours(h, min, 0, 0);
+            if (alvo.getTime() <= agora) alvo.setDate(alvo.getDate() + 1);
+            ms = alvo.getTime() - agora;
+            tipo = 'hora';
+        } else if ((m = s.match(new RegExp('^(\\d{1,3}(?:[.,]\\d+)?)\\s*(?:h|hr|hrs|horas?|hours?|std|год)\\s*(?:(\\d{1,2})\\s*(?:m|min|mins|minutos?)?)?' + fim, 'i')))) {
+            ms = Math.round(Number(m[1].replace(',', '.')) * 3600000) + Number(m[2] || 0) * 60000;
+        } else if ((m = s.match(new RegExp('^(\\d{1,5})\\s*(?:m|min|mins|minutos?|minutes?|хв)' + fim, 'i')))) {
+            ms = Number(m[1]) * 60000;
+        } else if ((m = s.match(new RegExp('^(\\d{1,2})\\s*(?:d|dias?|days?|tage?)' + fim, 'i')))) {
+            ms = Number(m[1]) * 86400000;
+        } else if (comChave && (m = s.match(new RegExp('^(\\d{1,4})' + fim)))) {
+            ms = Number(m[1]) * 60000; // "timer 30" = 30 minutos
+        }
+
+        if (ms === null) return comChave ? { incompleto: true } : null;
+        if (ms < PromptoShared.LEMBRETE_MIN_MS || ms > PromptoShared.LEMBRETE_MAX_MS) {
+            return comChave || tipo === 'duracao' ? { incompleto: true, foraDoLimite: true } : null;
+        }
+        const texto = s.slice(m[0].length).replace(/^[\s,.;:-]+/, '').trim();
+        return { quando: agora + ms, ms, texto, tipo };
+    },
+
+    /** 5400000 → "1 h 30 min"; 2700000 → "45 min". */
+    formatarDuracao(ms) {
+        const totalMin = Math.max(0, Math.ceil(ms / 60000));
+        const d = Math.floor(totalMin / 1440);
+        const h = Math.floor((totalMin % 1440) / 60);
+        const min = totalMin % 60;
+        const partes = [];
+        if (d) partes.push(d + ' d');
+        if (h) partes.push(h + ' h');
+        if (min || !partes.length) partes.push(min + ' min');
+        return partes.join(' ');
+    },
+
+    /** Hora do lembrete ("16:30"), com a data quando não é hoje ("11/12 16:30"). */
+    formatarHoraLembrete(ts, agora = Date.now(), lang = 'pt-BR') {
+        const d = new Date(ts);
+        const hora = d.toLocaleTimeString(lang, { hour: '2-digit', minute: '2-digit' });
+        const hoje = new Date(agora);
+        if (d.toDateString() === hoje.toDateString()) return hora;
+        return d.toLocaleDateString(lang, { day: '2-digit', month: '2-digit' }) + ' ' + hora;
+    },
+
+    // ── Emojis animados {{emoji:🚀}} ─────────────────────────────────
+    // Cada item tem um GIF 48×48 em vendor/emoji-animado/ (Noto Animated Emoji, CC BY 4.0).
+    EMOJIS_ANIMADOS: ['👍', '👏', '🙏', '🤝', '👋', '🙌', '💪', '👌', '✌️', '🤞', '😀', '😂', '😊', '😉', '😍', '🥰', '😎', '🤩', '🥳', '🤔', '😅', '😢', '😮', '😴', '🤗', '❤️', '💙', '💚', '💯', '🔥', '✨', '🎉', '🎊', '🎂', '🎁', '🚀', '⭐', '🌟', '🏆', '✅', '⏰', '💡', '👀', '📈', '💸', '☕', '🎯', '🔔', '🌹', '🍾', '🥂', '⚡', '🌈'],
+
+    /** '🚀' → 'vendor/emoji-animado/1f680.gif'; null se não houver versão animada. */
+    caminhoEmojiAnimado(emoji) {
+        const semVariacao = s => s.replace(/\uFE0F/g, '');
+        const alvo = semVariacao(emoji);
+        if (!this.EMOJIS_ANIMADOS.some(e => semVariacao(e) === alvo)) return null;
+        return 'vendor/emoji-animado/' + [...alvo].map(c => c.codePointAt(0).toString(16)).join('-') + '.gif';
+    },
+
+    /** Webmails que aceitam imagem no corpo. Fora deles o emoji sai como texto. */
+    siteAceitaEmojiAnimado(host) {
+        return /(^|\.)(mail\.google\.com|outlook\.live\.com|outlook\.office\.com|outlook\.office365\.com|outlook\.cloud\.microsoft)$/i.test(host);
     }
 };
 
-// Exportar para uso em módulos ou como global
+// Exportar para uso em módulos ou como global (o service worker não tem
+// window: importa este arquivo via importScripts e lê de globalThis).
 if (typeof module !== 'undefined' && module.exports) {
     module.exports = PromptoShared;
 } else {
-    window.PromptoShared = PromptoShared;
+    globalThis.PromptoShared = PromptoShared;
 }

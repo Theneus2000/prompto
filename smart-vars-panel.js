@@ -49,14 +49,17 @@
             palavras: ['ata', 'reuniao', 'socio', 'socios', 'assembleia', 'contrato social', 'alteracao contratual', 'quotas', 'cotas', 'capital social', 'junta', 'procuracao', 'administrador', 'deliberacao'],
             vars: [/\{\{data_ata/, /\{\{data_por_extenso/, /\{\{cnpj\.(socios|administradores|capital|natureza|razao)/, /\{\{extenso/] },
         { id: 'empresa', rotulo: 'Dados da empresa', icone: '🏢',
-            palavras: ['cnpj', 'empresa', 'razao social', 'cliente', 'fornecedor', 'cadastro', 'regime', 'simples nacional', 'mei', 'abertura'],
-            vars: [/\{\{cnpj/] },
+            palavras: ['cnpj', 'empresa', 'razao social', 'cliente', 'fornecedor', 'cadastro', 'regime', 'simples nacional', 'mei', 'abertura', 'ficha', 'dados do cliente', 'cnae'],
+            vars: [/\{\{ficha_cliente/, /\{\{cnpj/] },
         { id: 'endereco', rotulo: 'Endereço', icone: '📮',
             palavras: ['endereco', 'cep', 'rua', 'bairro', 'cidade', 'logradouro', 'municipio', 'ibge'],
             vars: [/\{\{cep/, /\{\{cnpj\.(endereco|cidade|uf|cep)/] },
         { id: 'fiscal', rotulo: 'Fiscal e tributos', icone: '🧾',
             palavras: ['das', 'simples', 'imposto', 'tributo', 'guia', 'darf', 'fgts', 'pis', 'cofins', 'esocial', 'dctfweb', 'nota fiscal', 'nfe', 'nf e', 'chave de acesso', 'aliquota', 'faturamento', 'vencimento'],
             vars: [/\{\{vencimento/, /\{\{simples/, /\{\{nfe/, /\{\{(proximo_dia_util|dia_util_anterior)/] },
+        { id: 'despertador', rotulo: 'Despertador (lembrete)', icone: '⏰',
+            palavras: ['lembrete', 'lembrar', 'despertador', 'alarme', 'timer', 'aguardar', 'esperar', 'voltar depois', 'conferir depois', 'avisar', 'protocolo', 'retorno'],
+            vars: [/\{\{lembrete:/] },
         { id: 'prazo', rotulo: 'Prazos', icone: '⏱️',
             palavras: ['prazo', 'vencimento', 'vence', 'dias uteis', 'dia util', 'feriado', 'ate quando', 'data limite', 'deadline', 'agendar', 'retorno', 'lembrete'],
             vars: [/\{\{(dias_uteis|diautil|ultimo_dia_util|proximo_dia_util|dia_util_anterior|feriado|datecalc)/, /\{\{DATA:\+/, /\{\{vencimento/] },
@@ -150,7 +153,7 @@
     const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
 
     async function previa(v) {
-        if (/\{\{(input|calendario|clipboard|form|selecionar|gemini|cnpj|cep|cotacao|ptax|clima|selectedText|pageURL|pageTitle)/i.test(v)) return '';
+        if (/\{\{(input|calendario|clipboard|form|selecionar|gemini|ficha_cliente|cnpj|cep|cotacao|ptax|clima|selectedText|pageURL|pageTitle)/i.test(v)) return '';
         const d = new Date();
         const p2 = (n) => String(n).padStart(2, '0');
         const simples = {

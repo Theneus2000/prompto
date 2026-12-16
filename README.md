@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/versão-1.71-blue?style=for-the-badge" alt="Versão">
+  <img src="https://img.shields.io/badge/versão-1.77-blue?style=for-the-badge" alt="Versão">
   <img src="https://img.shields.io/badge/manifest-v3-green?style=for-the-badge" alt="Manifest V3">
   <img src="https://img.shields.io/badge/licença-MIT-orange?style=for-the-badge" alt="Licença">
 </p>
@@ -47,13 +47,17 @@ O **Prompto** permite criar **atalhos de texto inteligentes**. Digite `/email` e
 | Recurso | Descrição |
 |---------|-----------|
 | ⚡ **Expansão Instantânea** | Digite `/atalho` + `Tab` → texto completo |
-| 🧠 **70+ Variáveis Inteligentes** | Data, hora, clipboard, calculadora, formulários, IA |
+| 🧠 **180+ Variáveis Inteligentes** | Data, hora, clipboard, calculadora, formulários, IA |
 | 📝 **Forms Interativos** | Crie formulários dentro dos snippets com `{{form:input\|nome\|Label}}` |
 | 🤖 **Gemini IA** | Use `{{gemini:prompt}}` para gerar conteúdo com IA |
-| 🎨 **11 Temas Premium** | Midnight, Lavender, Cyber, Terminal, etc. (cores OKLCH) |
+| 🎨 **25 Temas** | Midnight, Lavender, Dracula, Papel de Algodão, Dark Glass, etc. (cores OKLCH) |
 | 🏆 **Gamificação** | 10 níveis com badges e recompensas visuais |
 | 🔒 **100% Local** | Dados salvos no `chrome.storage.local`, zero coleta |
 | 🖱️ **Picker Inteligente** | Menu de snippets ao digitar `/` |
+| ❗ **Barra de Bangs** | `Ctrl+Space` em qualquer página (ou `!` + Espaço na barra de endereço) abre atalhos e links; com texto selecionado, oferece ações sobre CNPJ, CPF, CEP, datas e valores |
+| ⏰ **Despertador** | Lembretes com som e aviso: `2h conferir retorno` na barra de bangs, botão direito "Lembrar disto em…" ou `{{lembrete:2h\|texto}}` num prompto |
+| 🗂️ **Ficha do Cliente** | `{{ficha_cliente}}` busca clientes já consultados por nome ou CNPJ e insere os campos escolhidos |
+| 🏛️ **Societário 360°** | Carimbos, Mesclador PDF, Central de Links e Backup geral (automático a cada 3 dias) |
 
 ---
 
@@ -160,6 +164,8 @@ Boa tarde!
 | Atalho | Ação |
 |--------|------|
 | `Ctrl + Shift + Space` | Abrir Dashboard |
+| `Ctrl + Space` | Abrir a barra de bangs (também aceita `2h texto` para criar um lembrete) |
+| `!` + `Espaço` (barra de endereço) | Bangs e lembretes direto da barra do navegador |
 | `/` + `Tab` | Expandir atalho |
 | `Ctrl + Z` | Desfazer (no editor) |
 | `Ctrl + Y` | Refazer (no editor) |
@@ -203,6 +209,7 @@ Boa tarde!
 | `{{pageURL}}` | URL da página atual |
 | `{{selectedText}}` | Texto selecionado na página |
 | `{{UUID}}` | ID único (UUID v4) |
+| `{{lembrete:2h\|texto}}` | ⏰ Cria um lembrete ao expandir (não escreve nada no texto) |
 
 ### Interativas
 
@@ -302,7 +309,7 @@ class MeuPlugin extends _Base {
 
 ## 🎨 Temas
 
-11 temas premium usando cores OKLCH:
+25 temas usando cores OKLCH:
 
 | Tema | Visual |
 |------|--------|
@@ -317,6 +324,20 @@ class MeuPlugin extends _Base {
 | ☕ **Coffee** | Marrom caramelo |
 | 📟 **Terminal** | Verde Matrix |
 | 💿 **Platinum** | Cinza metálico |
+| 🧛 **Dracula** | Escuro clássico roxo/rosa |
+| 🌊 **Oceanic** | Azul oceano |
+| 📜 **Vintage** | Tons envelhecidos |
+| 🌃 **Noite Iluminada** | Noturno com luzes da cidade |
+| 🎉 **Carnaval** | Cores vibrantes |
+| 💐 **Bouquet** | Floral |
+| 🌷 **Rose Garden** | Rosa jardim |
+| 🍯 **Creme** | Claro, creme quente |
+| 📄 **Papel de Algodão** | Claro, papel |
+| 💎 **Seda Perolada** | Claro, perolado |
+| 🏺 **Argila Branca** | Claro, argila |
+| 🧵 **Linho Fino** | Claro, linho |
+| ☁️ **Nevoeiro** | Cinza suave |
+| 🧊 **Dark Glass** | Escuro com vidro fosco |
 
 ---
 
@@ -437,6 +458,8 @@ E:\prompto_extension\
 ## 📜 Licença
 
 Distribuído sob licença MIT. Veja `LICENSE` para mais informações.
+
+Emojis animados: [Noto Animated Emoji](https://googlefonts.github.io/noto-emoji-animation/), © Google, licença [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) (reduzidos e convertidos para GIF).
 
 ---
 

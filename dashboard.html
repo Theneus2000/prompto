@@ -661,33 +661,16 @@
         <button class="emoji-picker-close" id="closeEmojiPicker">×</button>
       </div>
 
-      <!-- Categorias -->
-      <div class="emoji-categories-wrapper" id="emojiCategoriesWrapper">
-        <div class="emoji-categories" id="emojiCategories">
-          <button class="emoji-cat-btn active" data-cat="recent" title="Recentes">🕐</button>
-          <button class="emoji-cat-btn" data-cat="faces" title="Carinhas">😊</button>
-          <button class="emoji-cat-btn" data-cat="hearts" title="Corações">❤️</button>
-          <button class="emoji-cat-btn" data-cat="hands" title="Mãos">👋</button>
-          <button class="emoji-cat-btn" data-cat="animals" title="Animais">🐾</button>
-          <button class="emoji-cat-btn" data-cat="nature" title="Natureza">🌸</button>
-          <button class="emoji-cat-btn" data-cat="food" title="Comida">🍕</button>
-          <button class="emoji-cat-btn" data-cat="sports" title="Esportes">⚽</button>
-          <button class="emoji-cat-btn" data-cat="travel" title="Viagens">✈️</button>
-          <button class="emoji-cat-btn" data-cat="objects" title="Objetos">🎉</button>
-          <button class="emoji-cat-btn" data-cat="tech" title="Tecnologia">💻</button>
-          <button class="emoji-cat-btn" data-cat="music" title="Música">🎵</button>
-          <button class="emoji-cat-btn" data-cat="symbols" title="Símbolos">⚠️</button>
-          <button class="emoji-cat-btn" data-cat="flags" title="Bandeiras">🏳️</button>
-        </div>
-      </div>
-
       <!-- Search -->
       <div class="emoji-search">
         <input type="text" id="emojiSearch" placeholder="🔍 Pesquisar emoji..." autocomplete="off">
       </div>
 
-      <!-- Grid de Emojis -->
-      <div class="emoji-picker-grid" id="emojiPickerGrid"></div>
+      <!-- Categorias (preenchidas por EmojiPicker.rcb) + grid -->
+      <div class="emoji-picker-body">
+        <div class="emoji-categories" id="emojiCategories"></div>
+        <div class="emoji-picker-grid" id="emojiPickerGrid"></div>
+      </div>
 
       <!-- Footer com info -->
       <div class="emoji-picker-footer">

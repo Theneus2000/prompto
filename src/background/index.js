@@ -7,6 +7,8 @@
 // Dicionário de traduções (mesmo locales.js usado pelo content script) para os
 // textos do omnibox. Em try/catch para nunca derrubar o service worker.
 try { importScripts('/locales.js'); } catch (e) { /* usa fallback com a chave */ }
+// Leitor de lembretes (lerLembrete/formatarDuracao) compartilhado com a barra de bangs.
+try { importScripts('/shared.js'); } catch (e) { console.warn('[Lembretes] shared.js indisponível:', e && e.message); }
 
 class BackgroundManager {
     constructor() {
@@ -40,6 +42,8 @@ class BackgroundManager {
                     action: "openCaptureModal",
                     text: info.selectionText
                 }).catch(() => { });
+            } else if (typeof info.menuItemId === 'string' && info.menuItemId.indexOf('lembrar-') === 0) {
+                this.lembreteDoMenu(info, tab);
             } else if (info.menuItemId === "open-bang-bar") {
                 // Caminho sem teclado: sempre funciona, mesmo quando a página
                 // engole o atalho ou o teclado do usuário não entrega o combo.
@@ -70,8 +74,21 @@ class BackgroundManager {
                 this.performAutoBackup();
             } else if (alarm.name === 's360AutoBackup') {
                 this.performS360AutoBackup();
+            } else if (alarm.name.indexOf(this.LEMBRETE_ALARME) === 0) {
+                this.dispararLembrete(alarm.name.slice(this.LEMBRETE_ALARME.length));
+            } else if (alarm.name.indexOf(this.LEMBRETE_REPETIR) === 0) {
+                this.repetirSomLembrete(alarm.name);
+            } else if (alarm.name === 'lembretesTick') {
+                this.atualizarBadgeLembretes();
             }
         });
+
+        // Notificações do despertador (permissão opcional: a API só existe
+        // depois que o usuário a concede — registra já ou quando chegar).
+        this.registrarNotificacoes();
+        if (chrome.permissions && chrome.permissions.onAdded) {
+            chrome.permissions.onAdded.addListener(() => this.registrarNotificacoes());
+        }
 
         // Dados do S360 mudaram: garante o backup automático (respeitando os 3 dias)
         chrome.storage.onChanged.addListener((changes, area) => {
@@ -92,6 +109,9 @@ class BackgroundManager {
         // MV3: service worker pode reiniciar a qualquer momento, sempre reagendar
         await this.scheduleAutoBackup();
         await this.scheduleS360AutoBackup();
+        // Despertador: dispara o que venceu com o navegador fechado e recria
+        // alarmes que o Chrome possa ter apagado num reinício.
+        await this.reconciliarLembretes();
         // Primeiro backup geral: se nunca houve (ou passou de 3 dias), faz agora
         await this.ensureS360AutoBackup();
     }
@@ -114,8 +134,13 @@ class BackgroundManager {
             }
             const menus = [
                 { id: "save-to-prompto", title: "Salvar seleção como Prompto", contexts: ["selection"] },
-                { id: "open-bang-bar", title: "Prompto: abrir barra de bangs", contexts: ["page", "editable"] }
-            ];
+                { id: "open-bang-bar", title: "Prompto: abrir barra de bangs", contexts: ["page", "editable"] },
+                { id: "lembrar-raiz", title: "⏰ Lembrar disto em…", contexts: ["page", "selection", "link"] }
+            ].concat(this.LEMBRETE_MENU.map((op) => ({
+                id: 'lembrar-' + op.min, parentId: 'lembrar-raiz', title: op.rotulo, contexts: ["page", "selection", "link"]
+            }))).concat([
+                { id: 'lembrar-outro', parentId: 'lembrar-raiz', title: 'Outro horário…', contexts: ["page", "selection", "link"] }
+            ]);
             for (const menu of menus) {
                 try {
                     await chrome.contextMenus.create(menu);
@@ -236,6 +261,32 @@ class BackgroundManager {
                     break;
                 }
 
+                case 'lembreteCriar': {
+                    // Aba comum: URL/título vêm do próprio Chrome (não do pedido).
+                    // Página da extensão: vale o que o formulário mandou.
+                    const daAba = sender && sender.tab && !this.ehPaginaDaExtensao(sender);
+                    sendResponse(await this.criarLembrete({
+                        quando: request.quando,
+                        texto: request.texto,
+                        // URL/título da aba vêm do próprio Chrome quando a origem é uma aba
+                        url: daAba ? sender.tab.url : request.url,
+                        titulo: daAba ? sender.tab.title : request.titulo,
+                        origem: request.origem || 'barra'
+                    }));
+                    break;
+                }
+
+                case 'lembreteListar':
+                case 'lembreteCancelar':
+                case 'lembreteSoneca':
+                case 'lembreteAbrir':
+                case 'lembretePrefs':
+                case 'lembreteTestarAviso':
+                    // Só as páginas da extensão gerenciam a lista; aba comum apenas cria.
+                    if (!this.ehPaginaDaExtensao(sender)) { sendResponse({ error: 'não permitido' }); break; }
+                    sendResponse(await this.acaoLembrete(request));
+                    break;
+
                 case 's360BackupNow':
                     sendResponse(await this.performS360AutoBackup({ baixar: request.baixar !== false }));
                     break;
@@ -343,6 +394,7 @@ class BackgroundManager {
      * e preserva a query digitada no conteúdo sugerido.
      */
     async omniboxSuggest(text, suggest) {
+        if (await this.omniboxSugerirLembrete(text)) { suggest([]); return; }
         const { bangs, lang } = await this.getBangContext();
         const { trigger, query } = this.parseBangInput(text);
 
@@ -385,6 +437,7 @@ class BackgroundManager {
      * conforme o "disposition" escolhido pelo Chrome.
      */
     async omniboxEntered(text, disposition) {
+        if (await this.omniboxCriarLembrete(text)) return;
         const { bangs } = await this.getBangContext();
         const { trigger, query } = this.parseBangInput(text);
         if (!trigger) return;
@@ -710,12 +763,8 @@ class BackgroundManager {
     }
 
     updateBadge(enabled) {
-        chrome.action.setBadgeText({
-            text: enabled ? '' : 'OFF'
-        });
-        chrome.action.setBadgeBackgroundColor({
-            color: enabled ? '#00C853' : '#FF1744'
-        });
+        // O badge também mostra o despertador ("1h30", "!"); OFF tem prioridade.
+        this.atualizarBadgeLembretes(enabled);
     }
 
     async performAutoBackup() {
@@ -842,7 +891,8 @@ class BackgroundManager {
             'userName', 'userEmail', 'userCompany', 'userPhone', 'userRole',
             'expansionCount', 'charsSaved', 'dailyStats', 'streakCount',
             'lastActiveDate', 'lastLevelShown', 'hackerModeUnlocked',
-            'timeLordUnlocked', 'legendaryModeActivated', 'variableUsage'
+            'timeLordUnlocked', 'legendaryModeActivated', 'variableUsage',
+            'clientes_v1', 'ficha_cliente_prefs', 'lembretes_prefs'
         ];
     }
 
@@ -1131,8 +1181,8 @@ class BackgroundManager {
         try {
             await chrome.offscreen.createDocument({
                 url: 'src/background/offscreen.html',
-                reasons: ['BLOBS'],
-                justification: 'Gerar o arquivo .json do backup geral (promptos + S360) e salvá-lo no disco.'
+                reasons: ['BLOBS', 'AUDIO_PLAYBACK'],
+                justification: 'Gerar o arquivo .json do backup geral e tocar o aviso sonoro do despertador.'
             });
         } catch (e) {
             // Corrida: outra execução (alarme + "Fazer agora") pode ter criado a
@@ -1228,6 +1278,9 @@ class BackgroundManager {
         }
     }
 }
+
+// Despertador (lembretes) — métodos em arquivo próprio
+try { importScripts('/src/background/lembretes.js'); } catch (e) { console.error('[Lembretes] falhou ao carregar:', e); }
 
 // Inicializar
 new BackgroundManager();

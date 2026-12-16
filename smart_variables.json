@@ -331,6 +331,18 @@
     ],
     "interativo": [
         {
+            "var": "{{lembrete:2h|Conferir o retorno}}",
+            "desc": "⏰ Despertador: avisa daqui a 2 horas (não aparece no texto)"
+        },
+        {
+            "var": "{{lembrete:30m}}",
+            "desc": "⏰ Avisa em 30 minutos, com a página atual para reabrir"
+        },
+        {
+            "var": "{{lembrete:às 16h|Ligar para o cliente}}",
+            "desc": "⏰ Avisa num horário do dia (amanhã, se já passou)"
+        },
+        {
             "var": "{{input:Sua pergunta?}}",
             "desc": "Abre caixa de texto para digitar na hora"
         },
@@ -590,6 +602,10 @@
         }
     ],
     "sociais": [
+        {
+            "var": "{{ficha_cliente}}",
+            "desc": "🗂️ Ficha do cliente — busca pelo nome ou CNPJ, abre os dados e você marca o que inserir (CNPJ, razão, endereço, CNAE, abertura, sócios...)"
+        },
         {
             "var": "{{cnpj:{{input:CNPJ?}}}}",
             "desc": "🏢 Consulta CNPJ — retorna todos os dados da empresa (Razão Social, Endereço, CNAE, Regime Tributário...)"

@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Prompto - Despertador</title>
+  <link rel="stylesheet" href="../../vendor/fonts.css">
+  <link rel="stylesheet" href="../../baseline.css">
+  <link rel="stylesheet" href="lembretes.css">
+  <!-- Tema antes do body: arquivo externo (a CSP padrão do MV3 bloqueia inline) -->
+  <script src="../../theme-boot.js"></script>
+</head>
+<body class="lem-page">
+  <main class="lem-wrap">
+    <header class="lem-head">
+      <h1><span aria-hidden="true">⏰</span> <span data-i18n="lem_titulo">Despertador</span></h1>
+      <p class="lem-sub" data-i18n="lem_subtitulo">Avisa quando for hora de voltar a uma tarefa.</p>
+    </header>
+
+    <!-- Aviso tocando (aberto pela janelinha ou quando há lembretes vencidos) -->
+    <section id="tocandoBox" class="lem-tocando" hidden aria-live="assertive"></section>
+
+    <section class="lem-card" aria-labelledby="novoTitulo">
+      <h2 id="novoTitulo" data-i18n="lem_novo">Novo lembrete</h2>
+      <form id="novoForm" autocomplete="off">
+        <label for="novoTexto" class="lem-label" data-i18n="lem_quando_label">Quando e o quê</label>
+        <input id="novoTexto" class="lem-input" type="text" maxlength="220"
+               placeholder="2h conferir retorno da SEFAZ" data-i18n-placeholder="lem_placeholder">
+        <div class="lem-chips" role="group" aria-label="Atalhos de tempo">
+          <button type="button" class="lem-chip" data-min="15">15 min</button>
+          <button type="button" class="lem-chip" data-min="30">30 min</button>
+          <button type="button" class="lem-chip" data-min="60">1 h</button>
+          <button type="button" class="lem-chip" data-min="120">2 h</button>
+          <button type="button" class="lem-chip" data-min="240">4 h</button>
+        </div>
+        <label for="novoUrl" class="lem-label" data-i18n="lem_url_label">Página para reabrir (opcional)</label>
+        <input id="novoUrl" class="lem-input" type="url" maxlength="2000" placeholder="https://">
+        <p id="novoPrevia" class="lem-previa" aria-live="polite"></p>
+        <button id="novoBtn" type="submit" class="lem-btn lem-btn-primario" data-i18n="lem_criar">Criar lembrete</button>
+      </form>
+      <p class="lem-dica" data-i18n="lem_dica_atalhos">Também dá para criar na barra de bangs (Ctrl+Space) ou na barra de endereço com "! 2h texto", pelo botão direito em qualquer página, ou num prompto com {{lembrete:2h|texto}}.</p>
+    </section>
+
+    <section class="lem-card" aria-labelledby="ativosTitulo">
+      <h2 id="ativosTitulo" data-i18n="lem_ativos">Agendados</h2>
+      <ul id="listaAtivos" class="lem-lista"></ul>
+      <p id="vazioAtivos" class="lem-vazio" data-i18n="lem_vazio">Nenhum lembrete agendado.</p>
+    </section>
+
+    <section class="lem-card" aria-labelledby="prefsTitulo">
+      <h2 id="prefsTitulo" data-i18n="lem_avisos">Como avisar</h2>
+      <div class="lem-linha">
+        <label class="lem-check"><input id="prefSom" type="checkbox" checked> <span data-i18n="lem_tocar_som">Tocar som</span></label>
+        <button id="testarSom" type="button" class="lem-btn" data-i18n="lem_testar_som">Testar som</button>
+      </div>
+      <div class="lem-linha">
+        <label for="prefEstilo" class="lem-estilo-rotulo" data-i18n="lem_estilo">Estilo do aviso</label>
+        <select id="prefEstilo" class="lem-select">
+          <option value="sistema" data-i18n="lem_estilo_sistema">Notificação do Windows</option>
+          <option value="cartao" data-i18n="lem_estilo_cartao">Cartão do Prompto</option>
+        </select>
+        <button id="testarAviso" type="button" class="lem-btn" data-i18n="lem_testar_aviso">Testar aviso</button>
+      </div>
+      <div class="lem-linha">
+        <span id="notifStatus" class="lem-status"></span>
+        <button id="ativarNotif" type="button" class="lem-btn" data-i18n="lem_ativar_notif">Ativar notificações do sistema</button>
+      </div>
+      <p class="lem-dica" data-i18n="lem_notif_explica">Sem notificações, o aviso abre numa janelinha do Prompto. O navegador precisa estar aberto na hora; se estiver fechado, o aviso aparece assim que ele abrir.</p>
+    </section>
+  </main>
+
+  <script src="../../locales.js"></script>
+  <script src="../../shared.js"></script>
+  <script src="lembretes.js"></script>
+</body>
+</html>

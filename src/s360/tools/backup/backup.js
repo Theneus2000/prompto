@@ -65,7 +65,15 @@
         { chave: 'hackerModeUnlocked', rotulo: 'Modo hacker' },
         { chave: 'timeLordUnlocked', rotulo: 'Time Lord' },
         { chave: 'legendaryModeActivated', rotulo: 'Modo lendário' },
-        { chave: 'variableUsage', rotulo: 'Uso das variáveis' }
+        { chave: 'variableUsage', rotulo: 'Uso das variáveis' },
+        { chave: 'lembretes_prefs', rotulo: 'Preferências do despertador' }
+      ]
+    },
+    clientes: {
+      titulo: 'Clientes',
+      itens: [
+        { chave: 'clientes_v1', rotulo: 'Fichas de clientes (CNPJs consultados)' },
+        { chave: 'ficha_cliente_prefs', rotulo: 'Campos preferidos da ficha' }
       ]
     },
     seguranca: {
@@ -77,7 +85,7 @@
   };
 
   var CONTENT_KEYS = ['snippets', 's360_links_v1', 'stamps'];
-  var CONFIG_SCOPES = ['preferencias', 'perfil', 'gamificacao', 'seguranca'];
+  var CONFIG_SCOPES = ['preferencias', 'perfil', 'gamificacao', 'clientes', 'seguranca'];
   var SCOPES = ['promptos', 'links', 'carimbos'].concat(CONFIG_SCOPES);
 
   var CONFIG_KEYS = [];
