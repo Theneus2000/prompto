@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/versão-1.77-blue?style=for-the-badge" alt="Versão">
+  <img src="https://img.shields.io/badge/versão-1.78-blue?style=for-the-badge" alt="Versão">
   <img src="https://img.shields.io/badge/manifest-v3-green?style=for-the-badge" alt="Manifest V3">
   <img src="https://img.shields.io/badge/licença-MIT-orange?style=for-the-badge" alt="Licença">
 </p>
@@ -452,6 +452,7 @@ E:\prompto_extension\
 - ✅ **Sem rastreamento**: Sem analytics, sem cookies, sem trackers
 - ✅ **Código aberto**: Todo o código pode ser auditado
 - ℹ️ **Exceção**: `{{gemini:prompt}}` envia o prompt para a API Gemini (apenas se configurado)
+- ℹ️ **Emoji animado**: no Gmail e no Outlook web, o GIF é carregado do servidor do Google, por você e por quem recebe o e-mail
 
 ---
 

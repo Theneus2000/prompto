@@ -1068,7 +1068,7 @@
                 } else {
                     processedContent = this.stripHtmlAndNormalizeNewlines(finalContent);
                 }
-                // Versão em texto: conta nos caracteres economizados (o GIF embutido não pode)
+                // Versão em texto: conta nos caracteres economizados (a tag do GIF não pode)
                 // e é a que entra fora dos webmails.
                 const comMarcadores = processedContent;
                 processedContent = comMarcadores.replace(/[\uE000\uE001]/g, '');
@@ -1076,7 +1076,7 @@
                     this.isContentEditable(targetElement) &&
                     PromptoShared.siteAceitaEmojiAnimado(window.location.hostname);
                 const conteudoParaInserir = podeAnimar
-                    ? await this._resolverEmojisAnimados(comMarcadores) : processedContent;
+                    ? this._resolverEmojisAnimados(comMarcadores) : processedContent;
                 if (this.debugMode) {
                     console.log('🔄 Expandindo Prompto:', trigger, '→', processedContent.substring(0, 50) + '...');
                 }
@@ -1130,29 +1130,15 @@
             }
         }
 
-        // Troca cada marcador de {{emoji:X}} pelo GIF embutido (data:, para quem recebe o
-        // e-mail também ver). Sem GIF disponível, fica o emoji em texto.
-        async _resolverEmojisAnimados(html) {
-            const marcador = /\uE000([^\uE001]+)\uE001/g;
-            const imagens = {};
-            await Promise.all([...new Set([...html.matchAll(marcador)].map(m => m[1]))].map(async (emoji) => {
-                const caminho = PromptoShared.caminhoEmojiAnimado(emoji);
-                if (!caminho) return;
-                try {
-                    const blob = await (await fetch(chrome.runtime.getURL(caminho))).blob();
-                    imagens[emoji] = await new Promise((ok, erro) => {
-                        const leitor = new FileReader();
-                        leitor.onload = () => ok(leitor.result);
-                        leitor.onerror = () => erro(leitor.error);
-                        leitor.readAsDataURL(blob);
-                    });
-                } catch (e) {
-                    console.warn('Prompto: GIF do emoji indisponível', emoji, e);
-                }
-            }));
-            return html.replace(marcador, (m, emoji) => imagens[emoji]
-                ? `<img src="${imagens[emoji]}" alt="${emoji}" width="28" height="28" style="width:28px;height:28px;vertical-align:middle;">`
-                : emoji);
+        // Troca cada marcador de {{emoji:X}} por um GIF com link público: imagem data: não
+        // costuma aparecer para quem recebe o e-mail. Sem GIF, fica o emoji em texto.
+        _resolverEmojisAnimados(html) {
+            return html.replace(/\uE000([^\uE001]+)\uE001/g, (m, emoji) => {
+                const url = PromptoShared.urlEmojiAnimado(emoji);
+                return url
+                    ? `<img src="${url}" alt="${emoji}" width="28" height="28" style="width:28px;height:28px;vertical-align:middle;">`
+                    : emoji;
+            });
         }
 
         // --- AUDIO ENGINE (Sintetizador Nativo) ---

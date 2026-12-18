@@ -2452,6 +2452,16 @@ const PromptoShared = {
         return 'vendor/emoji-animado/' + [...alvo].map(c => c.codePointAt(0).toString(16)).join('-') + '.gif';
     },
 
+    /**
+     * Link público do mesmo GIF (servidor do Noto, Google), usado no e-mail para que
+     * quem recebe também veja. Todos os itens de EMOJIS_ANIMADOS precisam existir lá.
+     */
+    urlEmojiAnimado(emoji) {
+        const caminho = this.caminhoEmojiAnimado(emoji);
+        return caminho && 'https://fonts.gstatic.com/s/e/notoemoji/latest/' +
+            caminho.split('/').pop().replace('.gif', '') + '/512.gif';
+    },
+
     /** Webmails que aceitam imagem no corpo. Fora deles o emoji sai como texto. */
     siteAceitaEmojiAnimado(host) {
         return /(^|\.)(mail\.google\.com|outlook\.live\.com|outlook\.office\.com|outlook\.office365\.com|outlook\.cloud\.microsoft)$/i.test(host);

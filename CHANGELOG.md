@@ -7,6 +7,14 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ---
 
+## [1.78] - 2026-12-18
+
+### 🐛 Corrigido
+
+- **Emoji animado para quem recebe o e-mail.** O GIF ia embutido na mensagem, formato que muitos programas de e-mail não mostram. Agora vai como link para a imagem pública do Google (Noto Animated Emoji). Para o GIF aparecer, é preciso internet.
+
+---
+
 ## [1.77] - 2026-12-16
 
 ### ✨ Adicionado
@@ -695,4 +703,4 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ---
 
-*Última atualização: 16/12/2026 - v1.77*
+*Última atualização: 18/12/2026 - v1.78*

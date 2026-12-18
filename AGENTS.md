@@ -59,7 +59,7 @@ The README's "modular architecture" is **mostly not wired in**. Live entrypoints
 ## Assets & vendored deps
 
 - **Fonts and icons are self-hosted in `vendor/`** — there are no CDN links anymore: `vendor/fonts.css`, `vendor/fontawesome.min.css`, `vendor/fonts/*.woff2`, `vendor/fonts/*.ttf`, `vendor/webfonts/*.woff2`. Do **not** reintroduce `fonts.googleapis.com` / `cdnjs.cloudflare.com` links — offline rendering and the packaged extension depend on these local files. To change fonts, edit `vendor/fonts.css`.
-- **Animated emoji** (`{{emoji:🚀}}`, inserted by the picker's "Animados" tab): 48×48 GIFs in `vendor/emoji-animado/<codepoints without fe0f>.gif`, listed in `shared.js` `EMOJIS_ANIMADOS` (list and files must match). `content.js` turns the token into a private-use marker (`\uE000…\uE001`) at the start of the expansion — otherwise the repeatable-variable step would open a form — and resolves it right before inserting: embedded `data:` GIF only on webmails in `siteAceitaEmojiAnimado()`, plain emoji everywhere else (many editors silently drop images). Noto Animated Emoji, CC BY 4.0: keep `LICENCA.txt` and the README credit.
+- **Animated emoji** (`{{emoji:🚀}}`, inserted by the picker's "Animados" tab): 48×48 GIFs in `vendor/emoji-animado/<codepoints without fe0f>.gif`, listed in `shared.js` `EMOJIS_ANIMADOS` (list and files must match). `content.js` turns the token into a private-use marker (`\uE000…\uE001`) at the start of the expansion — otherwise the repeatable-variable step would open a form — and resolves it right before inserting: on webmails in `siteAceitaEmojiAnimado()` an `<img>` pointing at Google's public copy (`urlEmojiAnimado()` → `fonts.gstatic.com/s/e/notoemoji/latest/<codepoints>/512.gif`), plain emoji everywhere else (many editors silently drop images). **Don't go back to `data:` GIFs in the e-mail**: recipients usually don't see them. The local GIFs are only for the picker; when adding an emoji, check that its gstatic URL returns 200. Noto Animated Emoji, CC BY 4.0: keep `LICENCA.txt` and the README credit.
 - **Plus Jakarta Sans** and **Outfit** fonts are self-hosted. Outfit uses TTF format (weights 500/600/700).
 - `baseline.css` is a live shared stylesheet (loaded by dashboard, analytics, welcome, `s360.html`, `stamps.html`). **Not** loaded by `popup.html`, which uses inline `<style>` blocks instead — don't assume popup inherits baseline tokens.
 - Quill is vendored in `quill/` and **lazy-loaded at runtime**: `popup.js` `loadQuillOnce()` and `dashboard.js` `_loadQuillAssets()` inject `quill/quill.snow.css` + `quill.min.js` + `quill-format-painter.min.js` via `chrome.runtime.getURL`. Do **not** add static Quill `<script>` tags back into the HTML (that reintroduces the startup delay), and don't add Quill via a package manager.
@@ -96,7 +96,7 @@ The README's "modular architecture" is **mostly not wired in**. Live entrypoints
 
 ## Version
 
-- `manifest.json` `version` (1.77) is the source of truth. Keep the README badge, the CHANGELOG entry and the CHANGELOG footer line (`*Última atualização: DD/MM/YYYY - vX.YZ*`) in sync when bumping.
+- `manifest.json` `version` (1.78) is the source of truth. Keep the README badge, the CHANGELOG entry and the CHANGELOG footer line (`*Última atualização: DD/MM/YYYY - vX.YZ*`) in sync when bumping.
 
 ## Extension behavior quirks
 
